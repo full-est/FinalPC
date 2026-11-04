@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { api } from '../api'
+import { api, ApiError } from '../api'
 import type { Category, Component } from '../api/types'
 import { Icon } from '../components/Icon'
 import { ProductImage } from '../components/ProductImage'
 import { StockBadge } from '../components/ProductCard'
 import { useToast } from '../components/Toast'
 import { EmptyState, ErrorState, PageHead, Spinner } from '../components/ui'
+import { Modal } from '../components/Modal'
+import { useAuth } from '../hooks/useAuth'
 import { useCart } from '../hooks/useCart'
 import { useConfigurator } from '../hooks/useConfigurator'
 import { useFetch } from '../hooks/useFetch'
@@ -21,6 +23,9 @@ export default function Configurator() {
   const [params, setParams] = useSearchParams()
   const cfg = useConfigurator()
   const cart = useCart()
+  const { user } = useAuth()
+  const [saveOpen, setSaveOpen] = useState(false)
+  const [saveName, setSaveName] = useState('')
   const navigate = useNavigate()
   const [adding, setAdding] = useState(false)
   const cats = useFetch(() => api.categories(), [])
@@ -34,10 +39,14 @@ export default function Configurator() {
     if (preloaded.current) return
     const buildId = Number(params.get('build'))
     const addId = Number(params.get('add'))
-    if (!buildId && !addId) return
+    const configId = Number(params.get('config'))
+    if (!buildId && !addId && !configId) return
     preloaded.current = true
     const done = () => setParams({}, { replace: true })
-    if (buildId) {
+    if (configId) {
+      api.configuration(configId).then(c => { cfg.replaceAll(c.items.map(i => i.component)); toast(`Сборка «${c.name}» загружена`, 'info') })
+        .catch(e => toast(e.message, 'error')).finally(done)
+    } else if (buildId) {
       api.build(buildId).then(b => { cfg.replaceAll(b.items.map(i => i.component)); toast(`Сборка «${b.name}» загружена`, 'info') })
         .catch(e => toast(e.message, 'error')).finally(done)
     } else {
@@ -75,7 +84,19 @@ export default function Configurator() {
     try {
       // конфигурация сохраняется как сборка — так цена (с учётом сборки) и состав фиксируются на сервере
       const build = await api.saveConfiguration(`Своя сборка от ${new Date().toLocaleDateString('ru-RU')}`, cfg.items)
-      if (cart.add({ type: 'build', item: build })) { cfg.reset(); navigate('/cart') }
+      if (await cart.add({ type: 'build', item: build })) { cfg.reset(); navigate('/cart') }
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) { toast('Войдите, чтобы оформить свою сборку', 'info'); navigate('/login?next=/configurator'); return }
+      toast(e instanceof Error ? e.message : 'Не удалось сохранить сборку', 'error')
+    } finally { setAdding(false) }
+  }
+
+  const saveConfig = async () => {
+    setAdding(true)
+    try {
+      await api.saveConfiguration(saveName.trim() || 'Моя сборка', cfg.items)
+      toast('Сборка сохранена в личном кабинете')
+      setSaveOpen(false)
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Не удалось сохранить сборку', 'error')
     } finally { setAdding(false) }
@@ -209,8 +230,27 @@ export default function Configurator() {
           <button className="btn btn-primary btn-lg btn-block" disabled={!ready || adding || cfg.checking} onClick={addToCart}>
             <Icon name="cart" size={18} /> {adding ? 'Сохраняем…' : 'Добавить в корзину'}
           </button>
+          {user && (
+            <button className="btn btn-block" disabled={!ready || adding || cfg.checking} onClick={() => { setSaveName(''); setSaveOpen(true) }}>
+              <Icon name="save" size={18} /> Сохранить в кабинете
+            </button>
+          )}
         </aside>
       </div>
+      {saveOpen && (
+        <Modal title="Сохранить сборку" onClose={() => setSaveOpen(false)}>
+          <form onSubmit={e => { e.preventDefault(); saveConfig() }}>
+            <div className="field">
+              <label htmlFor="cfg-name">Название</label>
+              <input id="cfg-name" className="input" autoFocus placeholder="Например, Игровой для работы" value={saveName} onChange={e => setSaveName(e.target.value)} />
+            </div>
+            <div className="modal-actions">
+              <button type="button" className="btn" onClick={() => setSaveOpen(false)}>Отмена</button>
+              <button type="submit" className="btn btn-primary" disabled={adding}>Сохранить</button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </div>
   )
 }

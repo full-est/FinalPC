@@ -36,12 +36,11 @@ function errorMessage(data: unknown, fallback: string): string {
   return fallback
 }
 
-export async function request<T>(method: string, path: string, opts: RequestOptions = {}): Promise<T> {
-  if (USE_MOCK) return mockRequest<T>(method, path, opts.query ?? {}, opts.body, getToken())
+async function send<T>(method: string, path: string, opts: RequestOptions, token: string | null): Promise<T> {
+  if (USE_MOCK) return mockRequest<T>(method, path, opts.query ?? {}, opts.body, token)
 
   const headers: Record<string, string> = {}
   if (opts.body !== undefined) headers['Content-Type'] = 'application/json'
-  const token = getToken()
   if (token) headers.Authorization = `Bearer ${token}`
 
   let res: Response
@@ -59,6 +58,24 @@ export async function request<T>(method: string, path: string, opts: RequestOpti
   const data = await res.json().catch(() => null)
   if (!res.ok) throw new ApiError(res.status, errorMessage(data, `Ошибка ${res.status}`), data?.code, data?.details)
   return data as T
+}
+
+/** Возвращает новый access-токен или null, если сессию восстановить не удалось. Регистрируется AuthProvider. */
+type RefreshHandler = () => Promise<string | null>
+let refreshHandler: RefreshHandler | null = null
+export function setRefreshHandler(fn: RefreshHandler | null) { refreshHandler = fn }
+
+export async function request<T>(method: string, path: string, opts: RequestOptions = {}): Promise<T> {
+  try {
+    return await send<T>(method, path, opts, getToken())
+  } catch (e) {
+    // access-токен истёк — один раз обновляем его по refresh-токену и повторяем запрос
+    if (e instanceof ApiError && e.status === 401 && refreshHandler && !path.startsWith('/auth/') && getToken()) {
+      const token = await refreshHandler()
+      if (token) return send<T>(method, path, opts, token)
+    }
+    throw e
+  }
 }
 
 export const http = {
