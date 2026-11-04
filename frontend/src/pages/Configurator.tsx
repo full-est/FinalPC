@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import type { Category, Component } from '../api/types'
 import { Icon } from '../components/Icon'
@@ -7,6 +7,7 @@ import { ProductImage } from '../components/ProductImage'
 import { StockBadge } from '../components/ProductCard'
 import { useToast } from '../components/Toast'
 import { EmptyState, ErrorState, PageHead, Spinner } from '../components/ui'
+import { useCart } from '../hooks/useCart'
 import { useConfigurator } from '../hooks/useConfigurator'
 import { useFetch } from '../hooks/useFetch'
 import { formatPrice } from '../lib/format'
@@ -19,6 +20,9 @@ export default function Configurator() {
   const toast = useToast()
   const [params, setParams] = useSearchParams()
   const cfg = useConfigurator()
+  const cart = useCart()
+  const navigate = useNavigate()
+  const [adding, setAdding] = useState(false)
   const cats = useFetch(() => api.categories(), [])
   const [active, setActive] = useState('cpu')
   const [search, setSearch] = useState('')
@@ -65,6 +69,17 @@ export default function Configurator() {
   const ready = !!cfg.check && cfg.check.complete && cfg.check.compatible
   const errors = cfg.check?.issues.filter(i => i.severity === 'error') ?? []
   const warnings = cfg.check?.issues.filter(i => i.severity === 'warning') ?? []
+
+  const addToCart = async () => {
+    setAdding(true)
+    try {
+      // конфигурация сохраняется как сборка — так цена (с учётом сборки) и состав фиксируются на сервере
+      const build = await api.saveConfiguration(`Своя сборка от ${new Date().toLocaleDateString('ru-RU')}`, cfg.items)
+      if (cart.add({ type: 'build', item: build })) { cfg.reset(); navigate('/cart') }
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Не удалось сохранить сборку', 'error')
+    } finally { setAdding(false) }
+  }
 
   if (cats.error) return <div className="container page"><ErrorState message={cats.error} onRetry={cats.reload} /></div>
   if (!cats.data) return <div className="container page"><Spinner /></div>
@@ -191,6 +206,9 @@ export default function Configurator() {
             <span>Итого</span>
             <strong className="product-price mono">{formatPrice(cfg.check?.total_price ?? 0)}</strong>
           </div>
+          <button className="btn btn-primary btn-lg btn-block" disabled={!ready || adding || cfg.checking} onClick={addToCart}>
+            <Icon name="cart" size={18} /> {adding ? 'Сохраняем…' : 'Добавить в корзину'}
+          </button>
         </aside>
       </div>
     </div>

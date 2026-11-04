@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api'
+import { AddToCartButton } from '../components/AddToCartButton'
 import { Icon } from '../components/Icon'
 import { ProductImage } from '../components/ProductImage'
 import { StockBadge } from '../components/ProductCard'
@@ -58,6 +59,7 @@ export default function BuildPage() {
             <strong className="product-price mono">{formatPrice(build.price)}</strong>
           </div>
           {!available && <p className="field-error">Часть комплектующих временно отсутствует — сборка недоступна для заказа.</p>}
+          <AddToCartButton type="build" item={build} size="block" />
           <Link to={`/configurator?build=${build.id}`} className="btn btn-block">
             <Icon name="wrench" size={18} /> Изменить в конфигураторе
           </Link>
