@@ -158,11 +158,22 @@ export interface Order {
   status_history: OrderStatusEntry[]
 }
 
+export interface OrderLineInput {
+  component_id?: number
+  build_id?: number
+  quantity: number
+}
+
 export interface OrderCreate {
   contact_name: string
   contact_phone: string
   delivery_address: string
   comment?: string
+  /**
+   * Состав заказа. По контракту бэкенда заказ собирается из серверной корзины пользователя,
+   * поле нужно для оформления гостем (до появления авторизации) — см. docs/frontend-api-notes.md.
+   */
+  items?: OrderLineInput[]
 }
 
 /* ---------- Пользователи ---------- */

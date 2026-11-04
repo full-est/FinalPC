@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { HeaderActions } from './HeaderActions'
 import { Icon } from './Icon'
 import '../styles/layout.css'
 
@@ -32,7 +33,7 @@ function Header() {
             <NavLink key={n.to} to={n.to} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>{n.label}</NavLink>
           ))}
         </nav>
-        <div className="header-actions" />
+        <div className="header-actions"><HeaderActions /></div>
         <button className="btn btn-ghost btn-icon burger" aria-label="Меню" onClick={() => setOpen(o => !o)}>
           <Icon name={open ? 'x' : 'menu'} />
         </button>
