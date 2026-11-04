@@ -46,7 +46,8 @@ route('GET', '/builds', ({ query }) => {
 })
 
 route('GET', '/builds/:id', ({ params }) => {
-  const rec = db.builds.find(b => b.id === Number(params.id) && b.is_preset && b.is_published)
+  // готовые сборки — публичные; пользовательские конфигурации нужны корзине и заказам
+  const rec = db.builds.find(b => b.id === Number(params.id) && (!b.is_preset || b.is_published))
   if (!rec) throw new ApiError(404, 'Сборка не найдена', 'not_found')
   return serializeBuild(rec)
 })

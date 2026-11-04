@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../api'
+import { AddToCartButton } from '../components/AddToCartButton'
 import { StockBadge } from '../components/ProductCard'
 import { ProductImage } from '../components/ProductImage'
 import { Icon } from '../components/Icon'
@@ -45,8 +46,9 @@ export default function Product() {
               <div className="product-price mono">{formatPrice(item.price)}</div>
             </div>
             <div className="row" style={{ flexWrap: 'wrap' }}>
-              <Link to={`/configurator?add=${item.id}`} className="btn btn-primary btn-lg">
-                <Icon name="wrench" size={18} /> Использовать в сборке
+              <AddToCartButton type="component" item={item} size="lg" />
+              <Link to={`/configurator?add=${item.id}`} className="btn btn-lg">
+                <Icon name="wrench" size={18} /> В сборку
               </Link>
             </div>
           </div>

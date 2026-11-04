@@ -2,6 +2,7 @@ import type { Query } from '../api/client'
 import { dispatch } from './router'
 import './routes/catalog'
 import './routes/configurator'
+import './routes/orders'
 
 /** Имитация сети: небольшая задержка, чтобы были видны состояния загрузки. */
 const delay = (ms: number) => new Promise(r => setTimeout(r, ms))
