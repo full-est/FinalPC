@@ -2,9 +2,10 @@ import { Link } from 'react-router-dom'
 import type { Build } from '../api/types'
 import { buildSummary, inStock } from '../lib/build'
 import { formatPrice } from '../lib/format'
+import { AddToCartButton } from './AddToCartButton'
 import { ProductImage } from './ProductImage'
 
-export function BuildCard({ build, action }: { build: Build; action?: React.ReactNode }) {
+export function BuildCard({ build }: { build: Build }) {
   const available = inStock(build)
   return (
     <article className="card card-hover bcard">
@@ -28,7 +29,10 @@ export function BuildCard({ build, action }: { build: Build; action?: React.Reac
           <div className="muted" style={{ fontSize: 12 }}>под ключ</div>
           <strong className="pcard-price mono">{formatPrice(build.price)}</strong>
         </div>
-        {action ?? <Link to={`/builds/${build.id}`} className="btn btn-sm">Подробнее</Link>}
+        <div className="row" style={{ gap: 8 }}>
+          <Link to={`/builds/${build.id}`} className="btn btn-sm">Подробнее</Link>
+          <AddToCartButton type="build" item={build} />
+        </div>
       </div>
     </article>
   )
