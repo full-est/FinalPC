@@ -1,5 +1,6 @@
 import { ApiError } from '../api/errors'
 import type { Query } from '../api/client'
+import { requireAdmin } from './auth'
 
 export interface Ctx {
   params: Record<string, string>
@@ -25,6 +26,8 @@ export function dispatch(method: string, path: string, query: Query, body: unkno
     if (r.method !== method) continue
     const m = r.regex.exec(path)
     if (!m) continue
+    // как общий роутер /admin на бэкенде: проверка роли висит на всём префиксе
+    if (path.startsWith('/admin')) requireAdmin(token)
     const params = Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])]))
     return r.handler({ params, query, body, token })
   }

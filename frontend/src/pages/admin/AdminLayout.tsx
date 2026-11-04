@@ -11,6 +11,7 @@ const LINKS: { to: string; label: string; icon: IconName; end?: boolean }[] = [
   { to: '/admin/components', label: 'Комплектующие', icon: 'cpu' },
   { to: '/admin/builds', label: 'Готовые сборки', icon: 'box' },
   { to: '/admin/categories', label: 'Категории', icon: 'filter' },
+  { to: '/admin/users', label: 'Пользователи', icon: 'user' },
 ]
 
 export default function AdminLayout() {

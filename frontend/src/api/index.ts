@@ -1,7 +1,7 @@
 import { http } from './client'
 import type {
   AdminOrderFilters, Build, BuildInput, Category, Component, ComponentFilters, ComponentInput, ConfigCheck,
-  ConfigItemInput, Order, OrderCreate, OrderStatus, Page,
+  Cart, ConfigItemInput, Configuration, Order, OrderCreate, OrderStatus, Page, TokenPair, User, UserRole,
 } from './types'
 
 export { ApiError } from './errors'
@@ -18,6 +18,31 @@ export const api = {
   saveConfiguration: (name: string, items: ConfigItemInput[]) => http.post<Build>('/configurator/configurations', { name, items }),
   checkConfiguration: (items: ConfigItemInput[]) => http.post<ConfigCheck>('/configurator/check', { items }),
 
+  configurations: () => http.get<Configuration[]>('/configurator/configurations'),
+  configuration: (id: number) => http.get<Configuration>(`/configurator/configurations/${id}`),
+  deleteConfiguration: (id: number) => http.delete<void>(`/configurator/configurations/${id}`),
+
+  // авторизация и личный кабинет
+  register: async (data: { email: string; password: string; full_name?: string; phone?: string }) => {
+    await http.post<unknown>('/auth/register', data)
+    return http.post<TokenPair>('/auth/login', { email: data.email, password: data.password })
+  },
+  login: (email: string, password: string) => http.post<TokenPair>('/auth/login', { email, password }),
+  refresh: (refresh_token: string) => http.post<TokenPair>('/auth/refresh', { refresh_token }),
+  me: () => http.get<User>('/users/me'),
+  updateMe: (data: { full_name?: string | null; phone?: string | null }) => http.patch<User>('/users/me', data),
+  changePassword: (current_password: string, new_password: string) =>
+    http.post<void>('/users/me/password', { current_password, new_password }),
+
+  // серверная корзина (для авторизованных)
+  cart: () => http.get<Cart>('/cart'),
+  addCartItem: (item: { component_id?: number; build_id?: number; quantity: number }) => http.post<Cart>('/cart/items', item),
+  setCartItem: (id: number, quantity: number) => http.patch<Cart>(`/cart/items/${id}`, { quantity }),
+  removeCartItem: (id: number) => http.delete<Cart>(`/cart/items/${id}`),
+  clearCart: () => http.delete<Cart>('/cart'),
+
+  orders: (query: { page?: number; size?: number } = {}) => http.get<Page<Order>>('/orders', { ...query }),
+  cancelOrder: (id: number) => http.post<Order>(`/orders/${id}/cancel`),
   createOrder: (data: OrderCreate) => http.post<Order>('/orders', data),
   order: (id: number) => http.get<Order>(`/orders/${id}`),
 
@@ -40,6 +65,9 @@ export const api = {
     createBuild: (data: BuildInput) => http.post<Build>('/admin/builds', data),
     updateBuild: (id: number, data: Partial<BuildInput>) => http.patch<Build>(`/admin/builds/${id}`, data),
     deleteBuild: (id: number) => http.delete<void>(`/admin/builds/${id}`),
+
+    users: (query: { search?: string; role?: UserRole; page?: number; size?: number } = {}) => http.get<Page<User>>('/admin/users', { ...query }),
+    updateUser: (id: number, data: { role?: UserRole; is_active?: boolean }) => http.patch<User>(`/admin/users/${id}`, data),
 
     orders: (filters: AdminOrderFilters = {}) => http.get<Page<Order>>('/admin/orders', { ...filters }),
     order: (id: number) => http.get<Order>(`/admin/orders/${id}`),

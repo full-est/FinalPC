@@ -1,9 +1,10 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import { Icon } from '../components/Icon'
 import { useToast } from '../components/Toast'
 import { PageHead, Spinner } from '../components/ui'
+import { useAuth } from '../hooks/useAuth'
 import { useCart } from '../hooks/useCart'
 import { formatPrice } from '../lib/format'
 import '../styles/builds.css'
@@ -22,12 +23,19 @@ function validate(f: Form): Errors {
 
 export default function Checkout() {
   const { rows, total, count, loading, clear } = useCart()
+  const { user } = useAuth()
   const navigate = useNavigate()
   const toast = useToast()
-  const [form, setForm] = useState<Form>({ contact_name: '', contact_phone: '', delivery_address: '', comment: '' })
+  const [form, setForm] = useState<Form>({ contact_name: user?.full_name ?? '', contact_phone: user?.phone ?? '', delivery_address: '', comment: '' })
   const [errors, setErrors] = useState<Errors>({})
   const [submitting, setSubmitting] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
+
+  // профиль подгружается асинхронно — подставляем контакты, когда он появился, не затирая введённое
+  useEffect(() => {
+    if (!user) return
+    setForm(f => ({ ...f, contact_name: f.contact_name || (user.full_name ?? ''), contact_phone: f.contact_phone || (user.phone ?? '') }))
+  }, [user])
 
   if (loading && rows.length === 0) return <div className="container page"><Spinner /></div>
   if (rows.length === 0 && !submitting) return <Navigate to="/cart" replace />
@@ -48,11 +56,12 @@ export default function Checkout() {
       const order = await api.createOrder({
         ...form,
         comment: form.comment.trim() || undefined,
-        items: rows.map(r => r.type === 'build'
+        // авторизованный пользователь оформляет заказ из серверной корзины, гость передаёт состав явно
+        items: user ? undefined : rows.map(r => r.type === 'build'
           ? { build_id: r.build!.id, quantity: r.quantity }
           : { component_id: r.component!.id, quantity: r.quantity }),
       })
-      clear()
+      await clear()
       toast('Заказ оформлен')
       navigate(`/orders/${order.id}?created=1`, { replace: true })
     } catch (err) {
