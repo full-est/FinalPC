@@ -195,3 +195,36 @@ export interface TokenPair {
   refresh_token: string
   token_type: string
 }
+
+/* ---------- Админка ---------- */
+
+export interface ComponentInput {
+  category_id: number
+  name: string
+  brand: string
+  sku: string
+  price: number
+  description: string | null
+  image_url: string | null
+  specs: Specs
+  is_active: boolean
+  /** Начальный остаток — только при создании. */
+  stock_quantity?: number
+}
+
+export interface BuildInput {
+  name: string
+  slug?: string | null
+  description: string | null
+  is_published: boolean
+  items: ConfigItemInput[]
+}
+
+export interface AdminOrderFilters {
+  status?: OrderStatus
+  search?: string
+  date_from?: string
+  date_to?: string
+  page?: number
+  size?: number
+}
