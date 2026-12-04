@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import type { Component } from '../api/types'
 import { formatPrice } from '../lib/format'
 import { highlights } from '../lib/specs'
+import { AddToCartButton } from './AddToCartButton'
 import { ProductImage } from './ProductImage'
 
 export function StockBadge({ qty }: { qty: number }) {
@@ -10,7 +11,7 @@ export function StockBadge({ qty }: { qty: number }) {
   return <span className="badge badge-success">В наличии</span>
 }
 
-export function ProductCard({ item, action }: { item: Component; action?: React.ReactNode }) {
+export function ProductCard({ item }: { item: Component }) {
   return (
     <article className="card card-hover pcard">
       <Link to={`/catalog/${item.id}`} className="pcard-link" aria-label={item.name}>
@@ -28,7 +29,7 @@ export function ProductCard({ item, action }: { item: Component; action?: React.
       </div>
       <div className="pcard-foot">
         <strong className="pcard-price mono">{formatPrice(item.price)}</strong>
-        {action}
+        <AddToCartButton type="component" item={item} />
       </div>
     </article>
   )

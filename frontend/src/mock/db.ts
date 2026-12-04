@@ -1,4 +1,4 @@
-import type { Build, Category, Component } from '../api/types'
+import type { Build, Category, Component, Order } from '../api/types'
 import { BUILDS, CATEGORIES, COMPONENTS } from './seed'
 import { ASSEMBLY_FEE } from './compatibility'
 
@@ -22,6 +22,7 @@ export interface DB {
   categories: Category[]
   components: Component[]
   builds: BuildRecord[]
+  orders: Order[]
   seq: Record<string, number>
   [key: string]: unknown
 }
@@ -52,7 +53,7 @@ function seed(): DB {
     created_at: new Date(Date.now() - (BUILDS.length - i) * 86400000).toISOString(),
     items: b.items.map(component_id => ({ component_id, quantity: 1 })),
   }))
-  return { version: VERSION, categories, components, builds, seq: { build: 100, component: 1000 } }
+  return { version: VERSION, categories, components, builds, orders: [], seq: { build: 100, component: 1000, order: 1000 } }
 }
 
 function load(): DB {
