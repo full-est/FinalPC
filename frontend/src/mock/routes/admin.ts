@@ -1,10 +1,12 @@
 import { ApiError } from '../../api/errors'
-import type { Component, Order, OrderStatus } from '../../api/types'
+import type { Component, OrderStatus } from '../../api/types'
 import { NEXT_STATUS } from '../../lib/status'
 import { checkConfiguration } from '../compatibility'
 import { db, findComponent, nextId, save, serializeBuild } from '../db'
 import { paginate, route } from '../router'
+import { requireAdmin } from '../auth'
 import { resolveItems } from './configurator'
+import { restock } from './orders'
 
 /* ---------- Категории ---------- */
 
@@ -215,17 +217,8 @@ route('PATCH', '/admin/orders/:id', ({ params, body }) => {
   return o
 })
 
-function restock(order: Order) {
-  for (const item of order.items) {
-    if (item.composition) {
-      for (const part of item.composition) { const c = findComponent(part.component_id); if (c) c.stock_quantity += part.quantity * item.quantity }
-    } else if (item.component_id) {
-      const c = findComponent(item.component_id); if (c) c.stock_quantity += item.quantity
-    }
-  }
-}
-
-route('PATCH', '/admin/orders/:id/status', ({ params, body }) => {
+route('PATCH', '/admin/orders/:id/status', ({ token, params, body }) => {
+  const admin = requireAdmin(token)
   const o = findOrder(params.id)
   const next = body?.status as OrderStatus
   if (!NEXT_STATUS[o.status].includes(next)) {
@@ -234,7 +227,7 @@ route('PATCH', '/admin/orders/:id/status', ({ params, body }) => {
   if (next === 'cancelled') restock(o)
   o.status_history.push({
     id: o.status_history.length + 1, from_status: o.status, to_status: next,
-    comment: body?.comment ? String(body.comment) : null, created_at: new Date().toISOString(), changed_by_id: null,
+    comment: body?.comment ? String(body.comment) : null, created_at: new Date().toISOString(), changed_by_id: admin.id,
   })
   o.status = next
   save()

@@ -2,6 +2,8 @@ import type { Query } from '../api/client'
 import { dispatch } from './router'
 import './routes/catalog'
 import './routes/configurator'
+import './routes/auth'
+import './routes/cart'
 import './routes/orders'
 import './routes/admin'
 

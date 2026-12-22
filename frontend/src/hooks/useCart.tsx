@@ -1,7 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api } from '../api'
-import type { Build, Component } from '../api/types'
+import type { Build, Cart, Component } from '../api/types'
 import { useToast } from '../components/Toast'
+import { useAuth } from './useAuth'
 
 type Product = { type: 'component'; item: Component } | { type: 'build'; item: Build }
 
@@ -25,10 +26,10 @@ interface CartContextValue {
   count: number
   total: number
   loading: boolean
-  add: (product: Product, quantity?: number) => boolean
-  setQuantity: (key: string, quantity: number) => void
-  remove: (key: string) => void
-  clear: () => void
+  add: (product: Product, quantity?: number) => Promise<boolean>
+  setQuantity: (key: string, quantity: number) => Promise<void>
+  remove: (key: string) => Promise<void>
+  clear: () => Promise<void>
 }
 
 const KEY = 'pcstore.cart'
@@ -54,21 +55,59 @@ export function useCart() {
   return ctx
 }
 
+const errText = (e: unknown) => (e instanceof Error ? e.message : 'Не удалось обновить корзину')
+
 /**
- * Корзина гостя. Хранится в localStorage (только id и количество), данные товаров подгружаются из API,
- * поэтому цены и остатки всегда актуальны. При появлении авторизации корзина переедет на сервер (/cart).
+ * Две корзины с одним интерфейсом:
+ *  - гость — localStorage (только id и количество, товары подгружаются из API, поэтому цены и остатки актуальны);
+ *  - пользователь — серверная корзина (/cart). При входе товары гостя переносятся в неё.
  */
 export function CartProvider({ children }: { children: ReactNode }) {
   const toast = useToast()
+  const { user, ready } = useAuth()
+  const userId = user?.id ?? null
+
   const [lines, setLines] = useState<Line[]>(readLines)
   const [products, setProducts] = useState<Record<string, Component | Build>>({})
-  const [loading, setLoading] = useState(lines.length > 0)
+  const [server, setServer] = useState<Cart | null>(null)
+  const [loading, setLoading] = useState(true)
+  const linesRef = useRef(lines)
+  linesRef.current = lines
 
   useEffect(() => {
     try { localStorage.setItem(KEY, JSON.stringify(lines)) } catch { /* работаем без сохранения */ }
   }, [lines])
 
+  /* ---------- серверная корзина ---------- */
+
   useEffect(() => {
+    if (!ready) return
+    if (userId === null) { setServer(null); return }
+    let cancelled = false
+    setLoading(true)
+    ;(async () => {
+      const local = linesRef.current
+      let merged = 0
+      for (const l of local) {
+        try {
+          await api.addCartItem(l.type === 'component' ? { component_id: l.id, quantity: l.quantity } : { build_id: l.id, quantity: l.quantity })
+          merged++
+        } catch { /* позиция недоступна или нет остатка — пропускаем */ }
+      }
+      if (local.length) setLines([])
+      const cart = await api.cart()
+      if (cancelled) return
+      setServer(cart)
+      if (merged) toast('Товары из корзины браузера добавлены в вашу корзину', 'info')
+    })().catch(e => toast(errText(e), 'error')).finally(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId, ready])
+
+  /* ---------- гостевая корзина: подгрузка товаров ---------- */
+
+  useEffect(() => {
+    if (!ready || userId !== null) return
     const missing = lines.filter(l => !products[lineKey(l)])
     if (!missing.length) { setLoading(false); return }
     let cancelled = false
@@ -90,29 +129,53 @@ export function CartProvider({ children }: { children: ReactNode }) {
     })
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lines.map(lineKey).join(',')])
+  }, [lines.map(lineKey).join(','), ready, userId])
 
-  const rows = useMemo<CartRow[]>(() => lines.flatMap(l => {
-    const item = products[lineKey(l)]
-    if (!item) return []
-    const isComponent = l.type === 'component'
-    const component = isComponent ? (item as Component) : undefined
-    const build = isComponent ? undefined : (item as Build)
-    const unitPrice = Number(item.price)
-    const max = maxQuantity(isComponent ? { type: 'component', item: item as Component } : { type: 'build', item: item as Build })
-    return [{
-      key: lineKey(l), type: l.type, quantity: l.quantity, component, build,
-      title: item.name, unitPrice, lineTotal: unitPrice * l.quantity, max,
-    }]
-  }), [lines, products])
+  /* ---------- строки для интерфейса ---------- */
 
-  const add = useCallback((product: Product, quantity = 1) => {
+  const rows = useMemo<CartRow[]>(() => {
+    const toRow = (key: string, quantity: number, item: Component | Build, isComponent: boolean): CartRow => {
+      const unitPrice = Number(item.price)
+      const product: Product = isComponent ? { type: 'component', item: item as Component } : { type: 'build', item: item as Build }
+      return {
+        key, quantity, type: product.type,
+        component: isComponent ? (item as Component) : undefined,
+        build: isComponent ? undefined : (item as Build),
+        title: item.name, unitPrice, lineTotal: unitPrice * quantity, max: maxQuantity(product),
+      }
+    }
+    if (userId !== null) {
+      return (server?.items ?? []).flatMap(l => {
+        const item = l.component ?? l.build
+        return item ? [toRow(`s${l.id}`, l.quantity, item, !!l.component)] : []
+      })
+    }
+    return lines.flatMap(l => {
+      const item = products[lineKey(l)]
+      return item ? [toRow(lineKey(l), l.quantity, item, l.type === 'component')] : []
+    })
+  }, [userId, server, lines, products])
+
+  /* ---------- действия ---------- */
+
+  const serverCall = useCallback(async (fn: () => Promise<Cart>, ok?: string): Promise<boolean> => {
+    try { setServer(await fn()); if (ok) toast(ok); return true } catch (e) { toast(errText(e), 'error'); return false }
+  }, [toast])
+
+  const add = useCallback(async (product: Product, quantity = 1) => {
     const max = maxQuantity(product)
     const k = lineKey({ type: product.type, id: product.item.id })
-    const current = lines.find(l => lineKey(l) === k)?.quantity ?? 0
+    const current = userId !== null
+      ? rows.find(r => r.type === product.type && (r.component ?? r.build)?.id === product.item.id)?.quantity ?? 0
+      : lines.find(l => lineKey(l) === k)?.quantity ?? 0
     if (max <= 0 || current >= max) {
       toast(max <= 0 ? 'Товара нет в наличии' : `В наличии только ${max} шт.`, 'error')
       return false
+    }
+    const message = `«${product.item.name}» добавлено в корзину`
+    if (userId !== null) {
+      return serverCall(() => api.addCartItem(product.type === 'component'
+        ? { component_id: product.item.id, quantity } : { build_id: product.item.id, quantity }), message)
     }
     setProducts(prev => ({ ...prev, [k]: product.item }))
     setLines(prev => {
@@ -120,15 +183,25 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const qty = Math.min(current + quantity, max)
       return exists ? prev.map(l => lineKey(l) === k ? { ...l, quantity: qty } : l) : [...prev, { type: product.type, id: product.item.id, quantity: qty }]
     })
-    toast(`«${product.item.name}» добавлено в корзину`)
+    toast(message)
     return true
-  }, [lines, toast])
+  }, [userId, rows, lines, toast, serverCall])
 
-  const setQuantity = useCallback((key: string, quantity: number) => {
-    setLines(prev => prev.map(l => lineKey(l) === key ? { ...l, quantity: Math.max(1, quantity) } : l))
-  }, [])
-  const remove = useCallback((key: string) => setLines(prev => prev.filter(l => lineKey(l) !== key)), [])
-  const clear = useCallback(() => setLines([]), [])
+  const setQuantity = useCallback(async (key: string, quantity: number) => {
+    const q = Math.max(1, quantity)
+    if (userId !== null) { await serverCall(() => api.setCartItem(Number(key.slice(1)), q)); return }
+    setLines(prev => prev.map(l => lineKey(l) === key ? { ...l, quantity: q } : l))
+  }, [userId, serverCall])
+
+  const remove = useCallback(async (key: string) => {
+    if (userId !== null) { await serverCall(() => api.removeCartItem(Number(key.slice(1)))); return }
+    setLines(prev => prev.filter(l => lineKey(l) !== key))
+  }, [userId, serverCall])
+
+  const clear = useCallback(async () => {
+    if (userId !== null) { await serverCall(() => api.clearCart()); return }
+    setLines([])
+  }, [userId, serverCall])
 
   const value = useMemo<CartContextValue>(() => ({
     rows, loading,
