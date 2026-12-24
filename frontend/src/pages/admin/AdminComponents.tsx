@@ -67,7 +67,7 @@ function ComponentForm({ item, categories, onClose, onSaved }: {
   }
 
   return (
-    <Modal title={item ? 'Редактирование' : 'Новая комплектующая'} onClose={onClose}>
+    <Modal title={item ? 'Редактирование' : 'Новый товар'} onClose={onClose}>
       <form className="stack" onSubmit={submit} noValidate>
         <div className="form-2">
           <div className="field"><label htmlFor="c-cat">Категория</label>
@@ -160,7 +160,7 @@ export default function AdminComponents() {
 
   return (
     <>
-      <PageHead title="Комплектующие и склад" text="Каталог товаров, цены и остатки. Скрытые товары не видны покупателям."
+      <PageHead title="Склад" text="Каталог товаров, цены и остатки. Скрытые товары не видны покупателям."
         actions={<button className="btn btn-primary" disabled={!cats.data} onClick={() => setEditing('new')}><Icon name="plus" size={18} /> Добавить</button>} />
 
       <div className="toolbar">

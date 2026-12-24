@@ -65,7 +65,7 @@ function Footer() {
           </div>
         </div>
       </div>
-      <div className="container footer-bottom muted">© {new Date().getFullYear()} FinalPC · Учебный проект</div>
+      <div className="container footer-bottom muted">© {new Date().getFullYear()} FinalPC</div>
     </footer>
   )
 }
