@@ -7,7 +7,7 @@ React 18 + TypeScript + Vite. Без UI-библиотек: дизайн-сис�
 ```bash
 cd frontend
 npm install
-cp .env.example .env     # по умолчанию VITE_USE_MOCK=true
+cp .env.example .env     # по умолчанию VITE_USE_MOCK=false
 npm run dev              # http://localhost:5173
 npm run build            # проверка типов + production-сборка
 ```
@@ -23,7 +23,7 @@ npm run build            # проверка типов + production-сборка
 
 Демо-аккаунты (только в моке): `admin@example.com` и `user@example.com`, пароль `password123`.
 
-Что нужно согласовать при переходе на настоящий бэкенд — в [docs/frontend-api-notes.md](../docs/frontend-api-notes.md).
+Для работы с API запустите сервис backend из корня проекта. Моки включаются явно через `VITE_USE_MOCK=true`.
 
 ## Что сделано
 

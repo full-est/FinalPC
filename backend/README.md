@@ -25,7 +25,8 @@ python -m src.cli create-admin --email admin@example.com --password 'password123
 
 Если пользователь с таким email уже есть, он получает роль `admin`.
 
-Через Docker (из корня репозитория): `docker compose up --build`.
+Через Docker из корня репозитория запустите `docker compose up -d --build --wait`.
+GET /admin/orders/summary возвращает общее число заказов, новые, заказы в работе и выручку по завершённым заказам.
 
 Тесты: `pytest` (из папки `backend`, БД не нужна).
 
