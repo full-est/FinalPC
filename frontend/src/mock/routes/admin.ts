@@ -200,13 +200,20 @@ route('GET', '/admin/orders', ({ query }) => {
   let list = [...db.orders]
   if (query.status) list = list.filter(o => o.status === query.status)
   if (query.user_id) list = list.filter(o => o.user_id === Number(query.user_id))
-  if (query.date_from) list = list.filter(o => o.created_at >= String(query.date_from))
-  if (query.date_to) list = list.filter(o => o.created_at <= `${query.date_to}T23:59:59.999Z`)
+  if (query.created_from) list = list.filter(o => o.created_at >= String(query.created_from))
+  if (query.created_to) list = list.filter(o => o.created_at <= `${query.created_to}T23:59:59.999Z`)
   const q = String(query.search ?? '').trim().toLowerCase()
   if (q) list = list.filter(o => `${o.id} ${o.contact_name} ${o.contact_phone}`.toLowerCase().includes(q))
   list.sort((a, b) => b.id - a.id)
   return paginate(list, query, 10)
 })
+
+route('GET', '/admin/orders/summary', () => ({
+  total: db.orders.length,
+  new: db.orders.filter(o => o.status === 'new').length,
+  in_progress: db.orders.filter(o => ['confirmed', 'assembling', 'shipped'].includes(o.status)).length,
+  revenue: db.orders.filter(o => o.status === 'completed').reduce((s, o) => s + Number(o.total_price), 0).toFixed(2),
+}))
 
 route('GET', '/admin/orders/:id', ({ params }) => findOrder(params.id))
 

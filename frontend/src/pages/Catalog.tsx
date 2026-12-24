@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { api } from '../api'
+import { allPages, api } from '../api'
 import type { ComponentFilters } from '../api/types'
 import { Icon } from '../components/Icon'
 import { Pagination } from '../components/Pagination'
@@ -53,7 +53,7 @@ export default function Catalog() {
 
   const cats = useFetch(() => api.categories(), [])
   // для списка брендов берём все товары категории (без остальных фильтров)
-  const facets = useFetch(() => api.components({ category: category || undefined, size: 100 }), [category])
+  const facets = useFetch(() => allPages(page => api.components({ page, category: category || undefined, size: 100 })), [category])
   const brandList = useMemo(() => [...new Set((facets.data?.items ?? []).map(c => c.brand))].sort(), [facets.data])
 
   const list = useFetch(() => api.components({

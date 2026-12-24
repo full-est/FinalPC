@@ -6,6 +6,14 @@ import type {
 
 export { ApiError } from './errors'
 
+// Lists used as selectors need the full set, including entries after the first page.
+export async function allPages<T>(load: (page: number) => Promise<Page<T>>) {
+  const first = await load(1)
+  const items = [...first.items]
+  for (let page = 2; page <= first.pages; page++) items.push(...(await load(page)).items)
+  return { ...first, items }
+}
+
 export const api = {
   categories: () => http.get<Category[]>('/categories'),
   components: (filters: ComponentFilters = {}) => http.get<Page<Component>>('/components', { ...filters }),
@@ -47,6 +55,7 @@ export const api = {
   order: (id: number) => http.get<Order>(`/orders/${id}`),
 
   admin: {
+    summary: () => http.get<{ total: number; new: number; in_progress: number; revenue: string }>('/admin/orders/summary'),
     categories: () => http.get<Category[]>('/admin/categories'),
     createCategory: (data: { slug: string; name: string }) => http.post<Category>('/admin/categories', data),
     updateCategory: (id: number, data: Partial<{ slug: string; name: string }>) => http.patch<Category>(`/admin/categories/${id}`, data),

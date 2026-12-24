@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api } from '../api'
+import { storageKey } from '../api/client'
 import type { Build, Cart, Component } from '../api/types'
 import { useToast } from '../components/Toast'
 import { useAuth } from './useAuth'
@@ -30,9 +31,10 @@ interface CartContextValue {
   setQuantity: (key: string, quantity: number) => Promise<void>
   remove: (key: string) => Promise<void>
   clear: () => Promise<void>
+  afterCheckout: () => void
 }
 
-const KEY = 'pcstore.cart'
+const KEY = storageKey('cart')
 const lineKey = (l: { type: string; id: number }) => `${l.type}-${l.id}`
 
 function readLines(): Line[] {
@@ -43,7 +45,8 @@ function readLines(): Line[] {
 }
 
 export function maxQuantity(p: Product): number {
-  if (p.type === 'component') return p.item.stock_quantity
+  if (p.type === 'component') return p.item.is_active ? Math.min(99, p.item.stock_quantity) : 0
+  if (p.item.is_available === false || !p.item.items.length) return 0
   return Math.min(...p.item.items.map(i => Math.floor(i.component.stock_quantity / i.quantity)), 99)
 }
 
@@ -71,6 +74,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [products, setProducts] = useState<Record<string, Component | Build>>({})
   const [server, setServer] = useState<Cart | null>(null)
   const [loading, setLoading] = useState(true)
+  const [loadedFor, setLoadedFor] = useState<number | null>(null)
   const linesRef = useRef(lines)
   linesRef.current = lines
 
@@ -82,24 +86,27 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!ready) return
-    if (userId === null) { setServer(null); return }
+    if (userId === null) { setServer(null); setLoadedFor(null); return }
     let cancelled = false
     setLoading(true)
     ;(async () => {
       const local = linesRef.current
       let merged = 0
       for (const l of local) {
+        if (cancelled) return
         try {
           await api.addCartItem(l.type === 'component' ? { component_id: l.id, quantity: l.quantity } : { build_id: l.id, quantity: l.quantity })
+          setLines(prev => prev.filter(row => lineKey(row) !== lineKey(l)))
           merged++
         } catch { /* позиция недоступна или нет остатка — пропускаем */ }
       }
-      if (local.length) setLines([])
+      if (cancelled) return
+      if (merged < local.length) toast('Часть товаров не перенесена. Они остались в корзине браузера.', 'error')
       const cart = await api.cart()
       if (cancelled) return
       setServer(cart)
       if (merged) toast('Товары из корзины браузера добавлены в вашу корзину', 'info')
-    })().catch(e => toast(errText(e), 'error')).finally(() => { if (!cancelled) setLoading(false) })
+    })().catch(e => toast(errText(e), 'error')).finally(() => { if (!cancelled) { setLoadedFor(userId); setLoading(false) } })
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId, ready])
@@ -147,7 +154,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (userId !== null) {
       return (server?.items ?? []).flatMap(l => {
         const item = l.component ?? l.build
-        return item ? [toRow(`s${l.id}`, l.quantity, item, !!l.component)] : []
+        if (!item) return []
+        const row = toRow(`s${l.id}`, l.quantity, item, !!l.component)
+        return [{ ...row, unitPrice: Number(l.unit_price), lineTotal: Number(l.line_total) }]
       })
     }
     return lines.flatMap(l => {
@@ -204,11 +213,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [userId, serverCall])
 
   const value = useMemo<CartContextValue>(() => ({
-    rows, loading,
+    rows, loading: !ready || loading || userId !== loadedFor,
     count: rows.reduce((s, r) => s + r.quantity, 0),
-    total: rows.reduce((s, r) => s + r.lineTotal, 0),
+    total: userId !== null && server ? Number(server.total_price) : rows.reduce((s, r) => s + r.lineTotal, 0),
+    afterCheckout: () => setServer({ items: [], total_price: "0.00", total_quantity: 0 }),
     add, setQuantity, remove, clear,
-  }), [rows, loading, add, setQuantity, remove, clear])
+  }), [rows, ready, server, userId, loadedFor, loading, add, setQuantity, remove, clear])
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>
 }

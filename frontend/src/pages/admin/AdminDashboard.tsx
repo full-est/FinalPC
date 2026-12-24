@@ -16,23 +16,26 @@ function Stat({ icon, label, value }: { icon: IconName; label: string; value: st
 }
 
 export default function AdminDashboard() {
+  const stats = useFetch(api.admin.summary, [])
   const orders = useFetch(() => api.admin.orders({ size: 100 }), [])
   const low = useFetch(() => api.admin.components({ low_stock: true, is_active: true, size: 8 }), [])
 
   if (orders.error) return <ErrorState message={orders.error} onRetry={orders.reload} />
-  if (!orders.data || !low.data) return <Spinner />
+  if (stats.error) return <ErrorState message={stats.error} onRetry={stats.reload} />
+  if (low.error) return <ErrorState message={low.error} onRetry={low.reload} />
+  if (!stats.data || !orders.data || !low.data) return <Spinner />
 
   const all = orders.data.items
   const active = all.filter(o => o.status !== 'cancelled')
-  const revenue = all.filter(o => o.status === 'completed').reduce((s, o) => s + Number(o.total_price), 0)
+  const { revenue } = stats.data
 
   return (
     <>
       <PageHead title="Обзор" text="Что требует внимания прямо сейчас." />
       <div className="stats">
-        <Stat icon="bolt" label="Новые заказы" value={all.filter(o => o.status === 'new').length} />
-        <Stat icon="wrench" label="В работе" value={all.filter(o => ['confirmed', 'assembling', 'shipped'].includes(o.status)).length} />
-        <Stat icon="package" label="Всего заказов" value={orders.data.total} />
+        <Stat icon="bolt" label="Новые заказы" value={stats.data.new} />
+        <Stat icon="wrench" label="В работе" value={stats.data.in_progress} />
+        <Stat icon="package" label="Всего заказов" value={stats.data.total} />
         <Stat icon="cart" label="Выручка (выполненные)" value={formatPrice(revenue)} />
       </div>
 

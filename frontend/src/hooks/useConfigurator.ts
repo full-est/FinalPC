@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api } from '../api'
+import { storageKey } from '../api/client'
 import type { Component, ConfigCheck } from '../api/types'
 import { useDebounced } from './useFetch'
 
 export type Selection = Record<string, Component>
 
-const KEY = 'pcstore.configurator'
+const KEY = storageKey('configurator')
 
 function readDraft(): Selection {
   try { return JSON.parse(localStorage.getItem(KEY) ?? '{}') as Selection } catch { return {} }
@@ -22,14 +23,17 @@ export function useConfigurator() {
     () => Object.values(selection).map(c => ({ component_id: c.id, quantity: 1 })),
     [selection],
   )
-  const key = useDebounced(items.map(i => i.component_id).sort().join(','), 150)
+  const selectionKey = items.map(i => i.component_id).sort().join(',')
+  const key = useDebounced(selectionKey, 150)
 
   useEffect(() => {
     try { localStorage.setItem(KEY, JSON.stringify(selection)) } catch { /* черновик не критичен */ }
   }, [selection])
 
   useEffect(() => {
-    if (!key) { setCheck(null); setCheckError(null); return }
+    setCheck(null)
+    setCheckError(null)
+    if (!key || key !== selectionKey) { setChecking(false); return }
     let cancelled = false
     setChecking(true)
     api.checkConfiguration(key.split(',').map(id => ({ component_id: Number(id), quantity: 1 })))
@@ -37,7 +41,7 @@ export function useConfigurator() {
       .catch(e => { if (!cancelled) setCheckError(e instanceof Error ? e.message : 'Не удалось проверить сборку') })
       .finally(() => { if (!cancelled) setChecking(false) })
     return () => { cancelled = true }
-  }, [key])
+  }, [key, selectionKey])
 
   const select = useCallback((c: Component) => {
     const slug = c.category?.slug

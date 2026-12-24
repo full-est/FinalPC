@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { USE_MOCK } from '../api/client'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { useToast } from '../components/Toast'
@@ -89,7 +90,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         <p className="muted auth-switch">
           {isLogin ? 'Нет аккаунта?' : 'Уже есть аккаунт?'} <Link to={other}>{isLogin ? 'Зарегистрироваться' : 'Войти'}</Link>
         </p>
-        {isLogin && (
+        {isLogin && USE_MOCK && (
           <div className="demo-hint">
             <Icon name="info" size={16} />
             <span>Демо: <code>user@example.com</code> или администратор <code>admin@example.com</code>, пароль <code>password123</code></span>

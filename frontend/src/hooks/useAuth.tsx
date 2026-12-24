@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api } from '../api'
+import { storageKey } from '../api/client'
 import { setRefreshHandler, setTokenGetter } from '../api/client'
 import type { TokenPair, User } from '../api/types'
 
@@ -16,7 +17,7 @@ interface AuthContextValue {
   setUser: (user: User) => void
 }
 
-const KEY = 'pcstore.auth'
+const KEY = storageKey('auth')
 const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function useAuth() {

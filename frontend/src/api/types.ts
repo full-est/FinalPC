@@ -1,9 +1,3 @@
-/**
- * Типы ответов API. Построены по контракту из backend/README.md и моделям в backend/src/core/models.
- * Точные схемы ответов (Pydantic DTO) бэкенд ещё не опубликовал — если они отличаются,
- * правится только этот файл и слой src/api/index.ts.
- */
-
 /** Decimal в JSON приходит строкой ("17990.00"). */
 export type Money = string
 
@@ -38,6 +32,8 @@ export interface Component {
   image_url: string | null
   specs: Specs
   is_active: boolean
+  cost_price?: Money | null
+  low_stock_threshold?: number
   is_low_stock?: boolean
   stock_quantity: number
 }
@@ -53,6 +49,8 @@ export interface Build {
   slug: string | null
   description: string | null
   image_url: string | null
+  is_available?: boolean
+  sale_price?: Money | null
   is_preset: boolean
   is_published: boolean
   owner_id?: number | null
@@ -159,6 +157,7 @@ export interface Order {
   created_at: string
   items: OrderItem[]
   status_history: OrderStatusEntry[]
+  allowed_statuses?: OrderStatus[]
 }
 
 export interface OrderLineInput {
@@ -172,11 +171,6 @@ export interface OrderCreate {
   contact_phone: string
   delivery_address: string
   comment?: string
-  /**
-   * Состав заказа. По контракту бэкенда заказ собирается из серверной корзины пользователя,
-   * поле нужно для оформления гостем (до появления авторизации) — см. docs/frontend-api-notes.md.
-   */
-  items?: OrderLineInput[]
 }
 
 /* ---------- Пользователи ---------- */
@@ -229,8 +223,8 @@ export interface BuildInput {
 export interface AdminOrderFilters {
   status?: OrderStatus
   search?: string
-  date_from?: string
-  date_to?: string
+  created_from?: string
+  created_to?: string
   page?: number
   size?: number
 }

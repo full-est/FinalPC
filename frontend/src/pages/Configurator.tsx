@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { api, ApiError } from '../api'
+import { allPages, api, ApiError } from '../api'
 import type { Category, Component } from '../api/types'
 import { Icon } from '../components/Icon'
 import { ProductImage } from '../components/ProductImage'
@@ -56,7 +56,7 @@ export default function Configurator() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const list = useFetch(() => api.components({ category: active, size: 100, sort }), [active, sort])
+  const list = useFetch(() => allPages(page => api.components({ page, category: active, size: 100, sort })), [active, sort])
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase()
     return (list.data?.items ?? []).filter(c => !q || `${c.name} ${c.brand}`.toLowerCase().includes(q))
@@ -80,6 +80,7 @@ export default function Configurator() {
   const warnings = cfg.check?.issues.filter(i => i.severity === 'warning') ?? []
 
   const addToCart = async () => {
+    if (!user) { navigate('/login?next=/configurator'); return }
     setAdding(true)
     try {
       // конфигурация сохраняется как сборка — цена пересчитывается на сервере
@@ -92,6 +93,7 @@ export default function Configurator() {
   }
 
   const saveConfig = async () => {
+    if (!user) { navigate('/login?next=/configurator'); return }
     setAdding(true)
     try {
       await api.saveConfiguration(saveName.trim() || 'Моя сборка', cfg.items)

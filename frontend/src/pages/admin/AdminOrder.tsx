@@ -34,7 +34,7 @@ export default function AdminOrder() {
       .then(() => setStatusComment(''))
   }
 
-  const next = NEXT_STATUS[order.status]
+  const next = order.allowed_statuses ?? NEXT_STATUS[order.status]
 
   return (
     <>

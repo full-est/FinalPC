@@ -1,9 +1,9 @@
-import { mockRequest } from '../mock/server'
 import { ApiError } from './errors'
 
 export { ApiError }
 
 export const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true'
+export const storageKey = (name: string) => `pcstore.${USE_MOCK ? 'mock' : 'api'}.${name}`
 const BASE_URL: string = import.meta.env.VITE_API_URL ?? '/api/v1'
 
 export type Query = Record<string, string | number | boolean | undefined | null>
@@ -37,7 +37,10 @@ function errorMessage(data: unknown, fallback: string): string {
 }
 
 async function send<T>(method: string, path: string, opts: RequestOptions, token: string | null): Promise<T> {
-  if (USE_MOCK) return mockRequest<T>(method, path, opts.query ?? {}, opts.body, token)
+  if (USE_MOCK) {
+    const { mockRequest } = await import('../mock/server')
+    return mockRequest<T>(method, path, opts.query ?? {}, opts.body, token)
+  }
 
   const headers: Record<string, string> = {}
   if (opts.body !== undefined) headers['Content-Type'] = 'application/json'

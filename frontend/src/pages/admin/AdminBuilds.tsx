@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { api } from '../../api'
+import { allPages, api } from '../../api'
 import type { Build, Category, Component } from '../../api/types'
 import { Icon } from '../../components/Icon'
 import { Modal } from '../../components/Modal'
@@ -15,6 +15,7 @@ function BuildForm({ build, categories, components, onClose, onSaved }: {
   const toast = useToast()
   const [name, setName] = useState(build?.name ?? '')
   const [description, setDescription] = useState(build?.description ?? '')
+  const [salePrice, setSalePrice] = useState(build?.sale_price ?? '')
   const [published, setPublished] = useState(build?.is_published ?? false)
   const [picked, setPicked] = useState<Record<string, number | ''>>(
     () => Object.fromEntries(categories.map(c => [c.slug, (build && partOf(build, c.slug)?.id) || ''])))
@@ -30,10 +31,17 @@ function BuildForm({ build, categories, components, onClose, onSaved }: {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!name.trim()) return setError('Укажите название сборки')
-    const items = Object.values(picked).filter((id): id is number => id !== '').map(id => ({ component_id: id, quantity: 1 }))
+    const items = Object.entries(picked).flatMap(([slug, id]) => {
+      if (id === '') return []
+      const original = build?.items.filter(i => i.component.category?.slug === slug) ?? []
+      if (original[0]?.component.id === id) {
+        return original.map(i => ({ component_id: i.component.id, quantity: i.quantity }))
+      }
+      return [{ component_id: id, quantity: 1 }]
+    })
     setSaving(true); setError(null)
     try {
-      const data = { name: name.trim(), description: description.trim() || null, is_published: published, items }
+      const data = { sale_price: salePrice.trim() || null, name: name.trim(), description: description.trim() || null, is_published: published, items }
       if (build) await api.admin.updateBuild(build.id, data); else await api.admin.createBuild(data)
       toast(build ? 'Сборка обновлена' : 'Сборка создана')
       onSaved()
@@ -44,6 +52,7 @@ function BuildForm({ build, categories, components, onClose, onSaved }: {
     <Modal title={build ? 'Редактирование сборки' : 'Новая сборка'} onClose={onClose}>
       <form className="stack" onSubmit={submit} noValidate>
         <div className="field"><label htmlFor="b-name">Название</label><input id="b-name" className="input" value={name} onChange={e => setName(e.target.value)} /></div>
+        <div className="field"><label htmlFor="b-price">Цена ПК, ₽</label><input id="b-price" className="input" inputMode="decimal" placeholder="По сумме комплектующих" value={salePrice} onChange={e => setSalePrice(e.target.value)} /></div>
         <div className="field"><label htmlFor="b-desc">Описание</label><textarea id="b-desc" className="textarea" value={description} onChange={e => setDescription(e.target.value)} /></div>
         {categories.map(c => (
           <div key={c.id} className="field">
@@ -68,9 +77,9 @@ function BuildForm({ build, categories, components, onClose, onSaved }: {
 export default function AdminBuilds() {
   const toast = useToast()
   const [editing, setEditing] = useState<Build | 'new' | null>(null)
-  const builds = useFetch(() => api.admin.builds({ size: 100 }), [])
+  const builds = useFetch(() => allPages(page => api.admin.builds({ page, size: 100 })), [])
   const cats = useFetch(() => api.admin.categories(), [])
-  const comps = useFetch(() => api.admin.components({ is_active: true, size: 100 }), [])
+  const comps = useFetch(() => allPages(page => api.admin.components({ page, is_active: true, size: 100 })), [])
 
   const act = async (fn: () => Promise<unknown>, ok: string) => {
     try { await fn(); toast(ok); builds.reload() } catch (e) { toast(e instanceof Error ? e.message : 'Ошибка', 'error') }

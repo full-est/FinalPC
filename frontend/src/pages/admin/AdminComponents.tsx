@@ -39,6 +39,7 @@ function ComponentForm({ item, categories, onClose, onSaved }: {
   const [f, setF] = useState({
     category_id: item?.category_id ?? categories[0]?.id ?? 0,
     name: item?.name ?? '', brand: item?.brand ?? '', sku: item?.sku ?? '',
+    cost: item?.cost_price ?? '', threshold: String(item?.low_stock_threshold ?? 5),
     price: item ? String(Number(item.price)) : '', stock: '0',
     description: item?.description ?? '', image_url: item?.image_url ?? '', is_active: item?.is_active ?? true,
   })
@@ -54,6 +55,7 @@ function ComponentForm({ item, categories, onClose, onSaved }: {
     if (!(Number(f.price) > 0)) return setError('Цена должна быть больше нуля')
     const data: ComponentInput = {
       category_id: Number(f.category_id), name: f.name.trim(), brand: f.brand.trim(), sku: f.sku.trim(),
+      cost_price: f.cost.trim() || null, low_stock_threshold: Number(f.threshold),
       price: Number(f.price), description: f.description.trim() || null, image_url: f.image_url.trim() || null,
       specs: fromRows(rows), is_active: f.is_active,
     }
@@ -80,6 +82,10 @@ function ComponentForm({ item, categories, onClose, onSaved }: {
         <div className="form-2">
           <div className="field"><label htmlFor="c-sku">Артикул</label><input id="c-sku" className="input" value={f.sku} onChange={set('sku')} /></div>
           <div className="field"><label htmlFor="c-price">Цена, ₽</label><input id="c-price" className="input" inputMode="decimal" value={f.price} onChange={set('price')} /></div>
+        </div>
+        <div className="form-2">
+          <div className="field"><label htmlFor="c-cost">Себестоимость, ₽</label><input id="c-cost" className="input" inputMode="decimal" value={f.cost} onChange={set('cost')} /></div>
+          <div className="field"><label htmlFor="c-low">Порог остатка, шт.</label><input id="c-low" type="number" min="0" className="input" value={f.threshold} onChange={set('threshold')} /></div>
         </div>
         {!item && <div className="field"><label htmlFor="c-stock">Начальный остаток, шт.</label><input id="c-stock" className="input" inputMode="numeric" value={f.stock} onChange={set('stock')} /></div>}
         <div className="field"><label htmlFor="c-desc">Описание</label><textarea id="c-desc" className="textarea" value={f.description} onChange={set('description')} /></div>

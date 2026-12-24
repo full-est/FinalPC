@@ -22,7 +22,7 @@ function validate(f: Form): Errors {
 }
 
 export default function Checkout() {
-  const { rows, total, count, loading, clear } = useCart()
+  const { rows, total, count, loading, afterCheckout } = useCart()
   const { user } = useAuth()
   const navigate = useNavigate()
   const toast = useToast()
@@ -56,12 +56,8 @@ export default function Checkout() {
       const order = await api.createOrder({
         ...form,
         comment: form.comment.trim() || undefined,
-        // авторизованный пользователь оформляет заказ из серверной корзины, гость передаёт состав явно
-        items: user ? undefined : rows.map(r => r.type === 'build'
-          ? { build_id: r.build!.id, quantity: r.quantity }
-          : { component_id: r.component!.id, quantity: r.quantity }),
       })
-      await clear()
+      afterCheckout()
       toast('Заказ оформлен')
       navigate(`/orders/${order.id}?created=1`, { replace: true })
     } catch (err) {

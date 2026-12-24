@@ -26,4 +26,4 @@ export function sortedItems(build: Build) {
     CATEGORY_ORDER.indexOf(a.component.category?.slug ?? '') - CATEGORY_ORDER.indexOf(b.component.category?.slug ?? ''))
 }
 
-export const inStock = (build: Build) => build.items.every(i => i.component.stock_quantity >= i.quantity)
+export const inStock = (build: Build) => build.is_available ?? build.items.every(i => i.component.stock_quantity >= i.quantity)

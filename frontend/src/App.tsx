@@ -43,8 +43,8 @@ export default function App() {
             <Route path="builds/:id" element={<BuildPage />} />
             <Route path="configurator" element={<Configurator />} />
             <Route path="cart" element={<Cart />} />
-            <Route path="checkout" element={<Checkout />} />
-            <Route path="orders/:id" element={<OrderPage />} />
+            <Route path="checkout" element={<RequireAuth><Checkout /></RequireAuth>} />
+            <Route path="orders/:id" element={<RequireAuth><OrderPage /></RequireAuth>} />
             <Route path="login" element={<AuthPage mode="login" />} />
             <Route path="register" element={<AuthPage mode="register" />} />
             <Route path="account" element={<RequireAuth><AccountLayout /></RequireAuth>}>
