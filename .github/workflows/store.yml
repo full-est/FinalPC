@@ -1,0 +1,96 @@
+name: Store CI/CD
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      COMPOSE_PROJECT_NAME: finalpc
+      SEED_DEMO: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Backend tests
+        working-directory: backend
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m pytest -q
+      - name: Build and start the store
+        run: |
+          docker compose up --build --wait --wait-timeout 120
+          docker compose exec -T backend alembic check
+      - name: Browser and API tests
+        run: |
+          export E2E_ADMIN_PASSWORD="$(openssl rand -hex 20)"
+          docker compose exec -T backend python -m src.cli create-admin --email e2e-admin@example.com --password "$E2E_ADMIN_PASSWORD"
+          cd frontend
+          npm ci
+          npx playwright install --with-deps chromium
+          npx playwright test
+      - name: Bundle tested images
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          docker save finalpc-backend:latest finalpc-frontend:latest postgres:16-alpine > images.tar
+          tar -czf finalpc.tar.gz images.tar docker-compose.yml frontend/src/mock/catalog.json
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          name: finalpc-${{ github.sha }}
+          path: finalpc.tar.gz
+          compression-level: 0
+          retention-days: 7
+      - if: failure()
+        run: docker compose logs --tail=80
+      - if: always()
+        run: docker compose down -v
+
+  deploy:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency: finalpc-production
+    environment: production
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: finalpc-${{ github.sha }}
+      - name: Deploy tested images over SSH
+        env:
+          TARGET: ${{ secrets.DEPLOY_TARGET }}
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          HOST_KEYS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -eu
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$HOST_KEYS" > ~/.ssh/known_hosts
+          scp -o BatchMode=yes -o StrictHostKeyChecking=yes finalpc.tar.gz "$TARGET:finalpc.tar.gz"
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "$TARGET" 'bash -se' <<'REMOTE'
+          cd "$HOME/finalpc"
+          grep -Eq '^POSTGRES_PASSWORD=.+' .env
+          grep -Eq '^JWT_SECRET_KEY=.{32,}' backend/.env
+          tar -xzf "$HOME/finalpc.tar.gz"
+          docker load < images.tar
+          export SEED_DEMO=false
+          docker compose -p finalpc up -d --no-build --pull never --wait --wait-timeout 120
+          REMOTE
