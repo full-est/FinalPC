@@ -39,6 +39,7 @@ class ConfigurationSave(ConfigurationCheckRequest):
 
 
 class CompatibilityIssueRead(BaseSchema):
+    category: str | None = None
     code: str
     message: str
     severity: IssueSeverity

@@ -12,7 +12,7 @@ class Build(IntIdMixin, TimestampMixin, Base):
 
     - is_preset=True  — готовая сборка из каталога магазина (owner_id = NULL);
     - is_preset=False — пользовательская конфигурация из конфигуратора (owner_id = автор).
-    Цена не хранится: она всегда считается из текущих цен комплектующих.
+    Цена берётся из sale_price готового ПК или рассчитывается по ценам деталей.
     """
 
     __tablename__ = "builds"

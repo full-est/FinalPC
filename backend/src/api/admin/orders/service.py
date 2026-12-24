@@ -1,5 +1,5 @@
 from src.api.admin.orders.exceptions import InvalidStatusTransitionError
-from src.api.admin.orders.schemas import AdminOrderRead, AdminOrderUpdate, OrderStatusUpdate
+from src.api.admin.orders.schemas import AdminOrderRead, AdminOrderUpdate, OrderStatusUpdate, OrderSummary
 from src.api.orders.exceptions import OrderNotFoundError
 from src.api.orders.inventory import Inventory, components_for_order
 from src.api.orders.repository import AbstractOrderRepository
@@ -17,6 +17,9 @@ class AdminOrderService:
         self._orders = orders
         self._inventory = inventory
         self._uow = uow
+
+    async def summary(self) -> OrderSummary:
+        return OrderSummary.model_validate(await self._orders.summary())
 
     async def list_orders(self, filters: OrderFilters) -> Page[AdminOrderRead]:
         orders, total = await self._orders.search(filters)

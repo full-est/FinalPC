@@ -2,7 +2,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Any
 
-from pydantic import Field, StringConstraints
+from pydantic import AfterValidator, Field, StringConstraints
 
 from src.api.catalog.schemas import ComponentRead
 from src.schemas.base import BaseSchema, PatchSchema
@@ -38,6 +38,28 @@ class CategoryUpdate(PatchSchema):
 # --- Комплектующие ---
 
 
+def validate_specs(specs: dict[str, Any]) -> dict[str, Any]:
+    # Числовые ключи читаются правилами конфигуратора как целые значения.
+    for key in ("tdp", "max_tdp", "modules", "ram_slots", "memory_slots", "length_mm", "max_gpu_length_mm", "wattage"):
+        if key in specs:
+            value = str(specs[key])
+            if not value.isascii() or not value.isdigit() or len(value) > 9:
+                raise ValueError(f"{key}: ожидается неотрицательное целое число")
+            specs[key] = int(value)
+    for key in ("sockets", "form_factors", "supported_form_factors"):
+        if key in specs:
+            values = specs[key]
+            if isinstance(values, str):
+                values = [part.strip() for part in values.split(",")]
+            if not isinstance(values, list) or not all(isinstance(v, str) and v for v in values):
+                raise ValueError(f"{key}: ожидается список строк")
+            specs[key] = values
+    return specs
+
+
+Specs = Annotated[dict[str, Any], AfterValidator(validate_specs)]
+
+
 class ComponentCreate(BaseSchema):
     category_id: int
     name: NameStr
@@ -47,7 +69,7 @@ class ComponentCreate(BaseSchema):
     price: Price
     description: str | None = None
     image_url: UrlStr | None = None
-    specs: dict[str, Any] = Field(default_factory=dict)
+    specs: Specs = Field(default_factory=dict)
     is_active: bool = True
     low_stock_threshold: int = Field(5, ge=0)
     stock_quantity: int = Field(0, ge=0, description="Начальный остаток на складе")
@@ -67,7 +89,7 @@ class ComponentUpdate(PatchSchema):
     price: Price | None = None
     description: str | None = None
     image_url: UrlStr | None = None
-    specs: dict[str, Any] | None = None
+    specs: Specs | None = None
     is_active: bool | None = None
 
 

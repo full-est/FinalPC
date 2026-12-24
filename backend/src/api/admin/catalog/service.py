@@ -4,6 +4,7 @@ from src.api.admin.catalog.exceptions import (
     ComponentInUseError,
     ComponentSkuExistsError,
     NegativeStockError,
+    SystemCategoryError,
 )
 from src.api.admin.catalog.schemas import (
     AdminComponentRead,
@@ -66,6 +67,8 @@ class AdminCatalogService:
         category = await self._get_category(category_id)
         changes = data.changes()
         if "slug" in changes and changes["slug"] != category.slug:
+            if category.slug in list(CategorySlug):
+                raise SystemCategoryError
             await self._ensure_category_slug_free(changes["slug"])
         for field, value in changes.items():
             setattr(category, field, value)

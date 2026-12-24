@@ -5,7 +5,7 @@ from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.interfaces import LoaderOption
 
 from src.api.orders.schemas import OrderFilters
-from src.core.models import Order, OrderStatusHistory
+from src.core.models import Order, OrderStatus, OrderStatusHistory
 from src.repositories.abstract import AbstractRepository
 from src.repositories.sqlalchemy_repository import SQLAlchemyRepository
 
@@ -19,6 +19,9 @@ def order_load_options() -> tuple[LoaderOption, ...]:
 
 
 class AbstractOrderRepository(AbstractRepository[Order], ABC):
+    @abstractmethod
+    async def summary(self) -> dict: ...
+
     @abstractmethod
     async def get_for_user(self, order_id: int, user_id: int) -> Order | None: ...
 
@@ -36,6 +39,16 @@ class AbstractOrderRepository(AbstractRepository[Order], ABC):
 
 class OrderRepository(SQLAlchemyRepository[Order], AbstractOrderRepository):
     model = Order
+
+    async def summary(self) -> dict:
+        processing = (OrderStatus.CONFIRMED, OrderStatus.ASSEMBLING, OrderStatus.SHIPPED)
+        result = await self._session.execute(select(
+            func.count(Order.id).label("total"),
+            func.count().filter(Order.status == OrderStatus.NEW).label("new"),
+            func.count().filter(Order.status.in_(processing)).label("in_progress"),
+            func.coalesce(func.sum(Order.total_price).filter(Order.status == OrderStatus.COMPLETED), 0).label("revenue"),
+        ))
+        return dict(result.mappings().one())
 
     async def get_for_user(self, order_id: int, user_id: int) -> Order | None:
         # populate_existing — чтобы после изменения подтянуть свежую историю со связями.

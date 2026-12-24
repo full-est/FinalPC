@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
 from collections.abc import Collection
 
-from sqlalchemy import Select, exists, func, select
+from sqlalchemy import Select, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.interfaces import LoaderOption
@@ -108,13 +108,18 @@ class ComponentRepository(SQLAlchemyRepository[Component], AbstractComponentRepo
         if filters.category:
             stmt = stmt.join(Component.category).where(Category.slug == filters.category)
         if filters.brand:
-            stmt = stmt.where(func.lower(Component.brand) == filters.brand.lower())
+            brands = [brand.strip().lower() for brand in filters.brand.split(",") if brand.strip()]
+            stmt = stmt.where(func.lower(Component.brand).in_(brands))
         if filters.min_price is not None:
             stmt = stmt.where(Component.price >= filters.min_price)
         if filters.max_price is not None:
             stmt = stmt.where(Component.price <= filters.max_price)
         if filters.search:
-            stmt = stmt.where(Component.name.ilike(f"%{filters.search}%"))
+            stmt = stmt.where(or_(
+                Component.name.icontains(filters.search, autoescape=True),
+                Component.brand.icontains(filters.search, autoescape=True),
+                Component.sku.icontains(filters.search, autoescape=True),
+            ))
         if filters.in_stock:
             stmt = stmt.join(Component.stock).where(Stock.quantity > 0)
         if isinstance(filters, ComponentAdminFilters) and filters.low_stock:
@@ -149,5 +154,6 @@ class StockRepository(AbstractStockRepository):
             .where(Stock.component_id.in_(component_ids))
             .order_by(Stock.component_id)
             .with_for_update()
+            .execution_options(populate_existing=True)
         )
         return {stock.component_id: stock for stock in result}

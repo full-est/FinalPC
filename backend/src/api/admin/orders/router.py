@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 
 from src.api.admin.orders.dependencies import AdminOrderServiceDep
-from src.api.admin.orders.schemas import AdminOrderRead, AdminOrderUpdate, OrderStatusUpdate
+from src.api.admin.orders.schemas import AdminOrderRead, AdminOrderUpdate, OrderStatusUpdate, OrderSummary
 from src.api.auth.dependencies import CurrentAdmin
 from src.api.orders.schemas import OrderFilters
 from src.schemas.base import Page
@@ -16,6 +16,11 @@ async def list_orders(
     filters: Annotated[OrderFilters, Query()], service: AdminOrderServiceDep
 ) -> Page[AdminOrderRead]:
     return await service.list_orders(filters)
+
+
+@router.get("/summary")
+async def order_summary(service: AdminOrderServiceDep) -> OrderSummary:
+    return await service.summary()
 
 
 @router.get("/{order_id}", response_model=AdminOrderRead)

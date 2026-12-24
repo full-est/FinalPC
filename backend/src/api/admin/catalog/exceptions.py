@@ -6,6 +6,11 @@ class CategorySlugExistsError(AlreadyExistsError):
     message = "Категория с таким slug уже существует"
 
 
+class SystemCategoryError(BusinessRuleError):
+    code = "system_category"
+    message = "Код системной категории используется при проверке совместимости"
+
+
 class CategoryInUseError(ConflictError):
     code = "category_in_use"
     message = "В категории есть комплектующие — удалите или перенесите их"

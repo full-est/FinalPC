@@ -8,6 +8,13 @@ from src.core.models import OrderStatus, UserRole
 from src.schemas.base import BaseSchema, PatchSchema
 
 
+class OrderSummary(BaseSchema):
+    total: int
+    new: int
+    in_progress: int
+    revenue: Decimal
+
+
 class StatusChangedBy(BaseSchema):
     id: int
     email: str

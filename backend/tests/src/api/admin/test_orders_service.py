@@ -39,6 +39,9 @@ class InMemoryOrderRepository(AbstractOrderRepository):
         self.orders = {o.id: o for o in orders}
         self._history_ids = count(1)
 
+    async def summary(self) -> dict:
+        raise NotImplementedError
+
     async def get_detailed(self, order_id: int) -> Order | None:
         order = self.orders.get(order_id)
         if order is not None:

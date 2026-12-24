@@ -59,7 +59,14 @@ class ConfiguratorService:
                 BuildComponentRead(component=ComponentShort.model_validate(found[cid]), quantity=qty)
                 for cid, qty in quantities.items()
             ],
-            issues=[CompatibilityIssueRead.model_validate(issue) for issue in report.issues],
+            issues=[
+                CompatibilityIssueRead(
+                    code=issue.code, severity=issue.severity, message=issue.message,
+                    component_ids=list(issue.component_ids),
+                    category=found[issue.component_ids[0]].category.slug if issue.component_ids else None,
+                )
+                for issue in report.issues
+            ],
             missing_categories=report.missing_categories,
             is_compatible=report.is_compatible,
             is_complete=report.is_complete,
