@@ -1,0 +1,87 @@
+from abc import ABC, abstractmethod
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import selectinload
+from sqlalchemy.orm.interfaces import LoaderOption
+
+from src.api.orders.schemas import OrderFilters
+from src.core.models import Order, OrderStatusHistory
+from src.repositories.abstract import AbstractRepository
+from src.repositories.sqlalchemy_repository import SQLAlchemyRepository
+
+
+def order_load_options() -> tuple[LoaderOption, ...]:
+    """Позиции и история статусов (с автором каждой смены)."""
+    return (
+        selectinload(Order.items),
+        selectinload(Order.status_history).selectinload(OrderStatusHistory.changed_by),
+    )
+
+
+class AbstractOrderRepository(AbstractRepository[Order], ABC):
+    @abstractmethod
+    async def get_for_user(self, order_id: int, user_id: int) -> Order | None: ...
+
+    @abstractmethod
+    async def list_for_user(self, user_id: int, limit: int, offset: int) -> tuple[list[Order], int]: ...
+
+    @abstractmethod
+    async def get_detailed(self, order_id: int) -> Order | None:
+        """Любой заказ с позициями и историей (для админки)."""
+
+    @abstractmethod
+    async def search(self, filters: OrderFilters) -> tuple[list[Order], int]:
+        """Все заказы по фильтрам + общее количество (для админки)."""
+
+
+class OrderRepository(SQLAlchemyRepository[Order], AbstractOrderRepository):
+    model = Order
+
+    async def get_for_user(self, order_id: int, user_id: int) -> Order | None:
+        # populate_existing — чтобы после изменения подтянуть свежую историю со связями.
+        return await self._session.scalar(
+            select(Order)
+            .where(Order.id == order_id, Order.user_id == user_id)
+            .options(*order_load_options())
+            .execution_options(populate_existing=True)
+        )
+
+    async def list_for_user(self, user_id: int, limit: int, offset: int) -> tuple[list[Order], int]:
+        total = await self._session.scalar(select(func.count()).select_from(Order).where(Order.user_id == user_id))
+        result = await self._session.scalars(
+            select(Order)
+            .where(Order.user_id == user_id)
+            .options(*order_load_options())
+            .order_by(Order.created_at.desc(), Order.id.desc())
+            .limit(limit)
+            .offset(offset)
+        )
+        return list(result), total or 0
+
+    async def get_detailed(self, order_id: int) -> Order | None:
+        return await self._session.scalar(
+            select(Order)
+            .where(Order.id == order_id)
+            .options(*order_load_options())
+            .execution_options(populate_existing=True)
+        )
+
+    async def search(self, filters: OrderFilters) -> tuple[list[Order], int]:
+        stmt = select(Order)
+        if filters.status is not None:
+            stmt = stmt.where(Order.status == filters.status)
+        if filters.user_id is not None:
+            stmt = stmt.where(Order.user_id == filters.user_id)
+        if filters.created_from is not None:
+            stmt = stmt.where(Order.created_at >= filters.created_from)
+        if filters.created_to is not None:
+            stmt = stmt.where(Order.created_at <= filters.created_to)
+
+        total = await self._session.scalar(select(func.count()).select_from(stmt.subquery()))
+        result = await self._session.scalars(
+            stmt.options(*order_load_options())
+            .order_by(Order.created_at.desc(), Order.id.desc())
+            .limit(filters.limit)
+            .offset(filters.offset)
+        )
+        return list(result), total or 0
