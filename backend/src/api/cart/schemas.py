@@ -2,7 +2,7 @@ from decimal import Decimal
 
 from pydantic import Field, model_validator
 
-from src.api.builds.schemas import BuildShort
+from src.api.builds.schemas import BuildRead
 from src.api.catalog.schemas import ComponentShort
 from src.schemas.base import BaseSchema
 
@@ -28,7 +28,7 @@ class CartItemUpdate(BaseSchema):
 class CartItemRead(BaseSchema):
     id: int
     component: ComponentShort | None
-    build: BuildShort | None
+    build: BuildRead | None
     quantity: int
     unit_price: Decimal
     line_total: Decimal

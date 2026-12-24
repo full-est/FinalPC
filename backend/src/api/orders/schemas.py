@@ -4,7 +4,7 @@ from decimal import Decimal
 from pydantic import Field, computed_field
 
 from src.core.models import OrderStatus
-from src.schemas.base import BaseSchema
+from src.schemas.base import BaseSchema, PaginationParams
 from src.schemas.fields import NameStr, PhoneStr
 
 
@@ -15,13 +15,12 @@ class OrderCreate(BaseSchema):
     comment: str | None = Field(None, max_length=2000)
 
 
-class OrderFilters(BaseSchema):
+class OrderFilters(PaginationParams):
+    search: str | None = Field(None, max_length=100)
     status: OrderStatus | None = None
     user_id: int | None = None
     created_from: datetime | None = None
     created_to: datetime | None = None
-    limit: int = Field(20, ge=1, le=100)
-    offset: int = Field(0, ge=0)
 
 
 class OrderCompositionItem(BaseSchema):
@@ -49,12 +48,14 @@ class OrderItemRead(BaseSchema):
 class OrderStatusEventRead(BaseSchema):
     """Шаг истории для покупателя: только хронология, без автора и внутренних комментариев."""
 
+    id: int
     from_status: OrderStatus | None
     to_status: OrderStatus
     created_at: datetime
 
 
 class OrderRead(BaseSchema):
+    user_id: int
     id: int
     status: OrderStatus
     total_price: Decimal

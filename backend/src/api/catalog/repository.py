@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.interfaces import LoaderOption
 
-from src.api.catalog.schemas import ComponentFilters, ComponentSort
+from src.api.catalog.schemas import ComponentAdminFilters, ComponentFilters, ComponentSort
 from src.core.models import Category, Component, Stock
 from src.repositories.abstract import AbstractRepository
 from src.repositories.sqlalchemy_repository import SQLAlchemyRepository
@@ -32,7 +32,7 @@ class CategoryRepository(SQLAlchemyRepository[Category], AbstractCategoryReposit
     model = Category
 
     async def list_all(self) -> list[Category]:
-        result = await self._session.scalars(select(Category).order_by(Category.name))
+        result = await self._session.scalars(select(Category).order_by(Category.sort_order, Category.name, Category.id))
         return list(result)
 
     async def get_by_slug(self, slug: str) -> Category | None:
@@ -117,6 +117,8 @@ class ComponentRepository(SQLAlchemyRepository[Component], AbstractComponentRepo
             stmt = stmt.where(Component.name.ilike(f"%{filters.search}%"))
         if filters.in_stock:
             stmt = stmt.join(Component.stock).where(Stock.quantity > 0)
+        if isinstance(filters, ComponentAdminFilters) and filters.low_stock:
+            stmt = stmt.where(~Component.stock.has(Stock.quantity > Stock.low_stock_threshold))
         return stmt
 
 

@@ -2,7 +2,7 @@ from typing import Annotated
 
 from fastapi import Depends
 
-from src.api.builds.dependencies import AssemblyFeeDep, BuildRepositoryDep
+from src.api.builds.dependencies import BuildRepositoryDep
 from src.api.cart.repository import AbstractCartRepository, CartRepository
 from src.api.cart.service import CartService
 from src.api.catalog.dependencies import ComponentRepositoryDep
@@ -22,9 +22,8 @@ def get_cart_service(
     components: ComponentRepositoryDep,
     builds: BuildRepositoryDep,
     uow: UnitOfWorkDep,
-    assembly_fee: AssemblyFeeDep,
 ) -> CartService:
-    return CartService(carts, components, builds, uow, assembly_fee)
+    return CartService(carts, components, builds, uow)
 
 
 CartServiceDep = Annotated[CartService, Depends(get_cart_service)]

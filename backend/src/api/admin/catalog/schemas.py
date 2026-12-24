@@ -17,12 +17,19 @@ SkuStr = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, m
 
 
 class CategoryCreate(BaseSchema):
+    is_required: bool | None = None
+    max_quantity: int | None = Field(None, ge=1, le=240)
+    sort_order: int | None = None
     slug: SlugStr
     name: NameStr
 
 
 class CategoryUpdate(PatchSchema):
-    NON_NULLABLE = frozenset({"slug", "name"})
+    NON_NULLABLE = frozenset({"slug", "name", "is_required", "max_quantity", "sort_order"})
+
+    is_required: bool | None = None
+    max_quantity: int | None = Field(None, ge=1, le=240)
+    sort_order: int | None = None
 
     slug: SlugStr | None = None
     name: NameStr | None = None
@@ -36,23 +43,27 @@ class ComponentCreate(BaseSchema):
     name: NameStr
     brand: BrandStr
     sku: SkuStr
+    cost_price: Price | None = None
     price: Price
     description: str | None = None
     image_url: UrlStr | None = None
     specs: dict[str, Any] = Field(default_factory=dict)
     is_active: bool = True
+    low_stock_threshold: int = Field(5, ge=0)
     stock_quantity: int = Field(0, ge=0, description="Начальный остаток на складе")
 
 
 class ComponentUpdate(PatchSchema):
     """Остаток здесь не меняется — для склада отдельные эндпоинты."""
 
-    NON_NULLABLE = frozenset({"category_id", "name", "brand", "sku", "price", "specs", "is_active"})
+    low_stock_threshold: int | None = Field(None, ge=0)
+    NON_NULLABLE = frozenset({"low_stock_threshold", "category_id", "name", "brand", "sku", "price", "specs", "is_active"})
 
     category_id: int | None = None
     name: NameStr | None = None
     brand: BrandStr | None = None
     sku: SkuStr | None = None
+    cost_price: Price | None = None
     price: Price | None = None
     description: str | None = None
     image_url: UrlStr | None = None
@@ -61,7 +72,8 @@ class ComponentUpdate(PatchSchema):
 
 
 class AdminComponentRead(ComponentRead):
-    is_active: bool
+    cost_price: Decimal | None
+    low_stock_threshold: int
     created_at: datetime
     updated_at: datetime
 
@@ -78,5 +90,6 @@ class StockAdjust(BaseSchema):
 
 
 class StockRead(BaseSchema):
+    low_stock_threshold: int
     component_id: int
     quantity: int

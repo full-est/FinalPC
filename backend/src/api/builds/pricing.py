@@ -11,15 +11,13 @@ ZERO = Decimal("0.00")
 @dataclass(frozen=True, slots=True)
 class BuildPrice:
     components_price: Decimal
-    assembly_fee: Decimal
     total_price: Decimal
 
 
-def calculate_build_price(lines: Iterable[tuple[Decimal, int]], assembly_fee: Decimal) -> BuildPrice:
+def calculate_build_price(lines: Iterable[tuple[Decimal, int]], *, sale_price: Decimal | None = None) -> BuildPrice:
     """lines — пары (цена комплектующей, количество)."""
     components_price = sum((price * quantity for price, quantity in lines), ZERO)
     return BuildPrice(
         components_price=components_price,
-        assembly_fee=assembly_fee,
-        total_price=components_price + assembly_fee,
+        total_price=sale_price if sale_price is not None else components_price,
     )

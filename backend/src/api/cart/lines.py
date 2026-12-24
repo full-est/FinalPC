@@ -12,6 +12,7 @@ from src.core.models import CartItem
 @dataclass(frozen=True, slots=True)
 class CartLine:
     title: str
+    unit_cost: Decimal | None
     unit_price: Decimal
     quantity: int
     # component_id -> сколько штук нужно на ОДНУ единицу позиции
@@ -26,12 +27,13 @@ class CartLine:
         return self.unit_price * self.quantity
 
 
-def describe_cart_item(item: CartItem, assembly_fee: Decimal) -> CartLine:
+def describe_cart_item(item: CartItem) -> CartLine:
     """Требует загруженных component/build с их комплектующими и остатками."""
     if item.component is not None:
         component = item.component
         return CartLine(
             title=component.name,
+            unit_cost=component.cost_price,
             unit_price=component.price,
             quantity=item.quantity,
             components_per_unit={component.id: 1},
@@ -44,9 +46,14 @@ def describe_cart_item(item: CartItem, assembly_fee: Decimal) -> CartLine:
     if build is None:  # защищено CHECK-ограничением в БД
         raise ValueError(f"CartItem {item.id} has neither component nor build")
 
+    costs = [(part.component.cost_price, part.quantity) for part in build.items]
+    unit_cost = None if any(cost is None for cost, _ in costs) else sum(
+        (cost * qty for cost, qty in costs if cost is not None), Decimal("0.00")
+    )
     return CartLine(
         title=build.name,
-        unit_price=build_price(build, assembly_fee).total_price,
+        unit_cost=unit_cost,
+        unit_price=build_price(build).total_price,
         quantity=item.quantity,
         components_per_unit={bc.component_id: bc.quantity for bc in build.items},
         is_active=bool(build.items) and all(bc.component.is_active for bc in build.items),

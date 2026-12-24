@@ -1,5 +1,3 @@
-from decimal import Decimal
-
 from src.api.admin.builds.exceptions import BuildSlugExistsError
 from src.api.admin.builds.schemas import AdminBuildRead, PresetBuildCreate, PresetBuildFilters, PresetBuildUpdate
 from src.api.builds.exceptions import BuildNotFoundError
@@ -21,12 +19,10 @@ class AdminBuildService:
         builds: AbstractBuildRepository,
         configurator: ConfiguratorService,
         uow: AbstractUnitOfWork,
-        assembly_fee: Decimal,
     ) -> None:
         self._builds = builds
         self._configurator = configurator
         self._uow = uow
-        self._assembly_fee = assembly_fee
 
     async def list_presets(self, filters: PresetBuildFilters) -> Page[AdminBuildRead]:
         items, total = await self._builds.list_presets(
@@ -53,6 +49,7 @@ class AdminBuildService:
             description=data.description,
             image_url=data.image_url,
             is_preset=True,
+            sale_price=data.sale_price,
             is_published=data.is_published,
             items=[],
         )
@@ -96,9 +93,8 @@ class AdminBuildService:
 
     def _to_read(self, build: Build) -> AdminBuildRead:
         return AdminBuildRead(
-            **to_build_read(build, self._assembly_fee).model_dump(),
-            is_published=build.is_published,
-            created_at=build.created_at,
+            **to_build_read(build).model_dump(),
+            sale_price=build.sale_price,
             updated_at=build.updated_at,
         )
 

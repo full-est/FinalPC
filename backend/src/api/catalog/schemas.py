@@ -4,11 +4,14 @@ from typing import Any
 
 from pydantic import Field
 
-from src.schemas.base import BaseSchema
+from src.schemas.base import BaseSchema, PaginationParams
 
 
 class CategoryRead(BaseSchema):
     id: int
+    is_required: bool
+    max_quantity: int
+    sort_order: int
     slug: str
     name: str
 
@@ -21,12 +24,15 @@ class ComponentShort(BaseSchema):
     image_url: str | None
     category: CategoryRead
     stock_quantity: int
+    category_id: int
+    specs: dict[str, Any]
+    is_low_stock: bool
+    is_active: bool
 
 
 class ComponentRead(ComponentShort):
     sku: str
     description: str | None
-    specs: dict[str, Any]
 
 
 class ComponentSort(StrEnum):
@@ -36,7 +42,7 @@ class ComponentSort(StrEnum):
     NAME = "name"
 
 
-class ComponentFilters(BaseSchema):
+class ComponentFilters(PaginationParams):
     """Query-параметры каталога: GET /components?category=cpu&min_price=10000&sort=price_asc"""
 
     category: str | None = Field(None, description="slug категории")
@@ -46,9 +52,8 @@ class ComponentFilters(BaseSchema):
     search: str | None = Field(None, min_length=1, max_length=100)
     in_stock: bool = False
     sort: ComponentSort = ComponentSort.NEWEST
-    limit: int = Field(20, ge=1, le=100)
-    offset: int = Field(0, ge=0)
 
 
 class ComponentAdminFilters(ComponentFilters):
+    low_stock: bool = False
     is_active: bool | None = Field(None, description="None — показывать и активные, и скрытые")

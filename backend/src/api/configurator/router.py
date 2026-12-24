@@ -1,7 +1,7 @@
 from fastapi import APIRouter, status
 
 from src.api.auth.dependencies import CurrentUser
-from src.api.builds.schemas import BuildRead, BuildShort
+from src.api.builds.schemas import BuildRead
 from src.api.configurator.dependencies import ConfiguratorServiceDep
 from src.api.configurator.schemas import ConfigurationCheckRequest, ConfigurationCheckResult, ConfigurationSave
 
@@ -16,8 +16,8 @@ async def check_configuration(
     return await service.check(data)
 
 
-@router.get("/configurations", response_model=list[BuildShort])
-async def list_configurations(user: CurrentUser, service: ConfiguratorServiceDep) -> list[BuildShort]:
+@router.get("/configurations", response_model=list[BuildRead])
+async def list_configurations(user: CurrentUser, service: ConfiguratorServiceDep) -> list[BuildRead]:
     return await service.list_configurations(user.id)
 
 

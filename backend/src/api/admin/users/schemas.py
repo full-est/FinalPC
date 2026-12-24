@@ -6,7 +6,6 @@ from src.schemas.base import PatchSchema
 
 
 class AdminUserRead(UserRead):
-    is_active: bool
     updated_at: datetime
 
 

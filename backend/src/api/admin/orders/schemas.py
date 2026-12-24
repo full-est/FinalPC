@@ -1,6 +1,8 @@
+from decimal import Decimal
+
 from pydantic import Field, computed_field
 
-from src.api.orders.schemas import OrderRead, OrderStatusEventRead
+from src.api.orders.schemas import OrderItemRead, OrderRead, OrderStatusEventRead
 from src.api.orders.status import ORDER_STATUS_TRANSITIONS
 from src.core.models import OrderStatus, UserRole
 from src.schemas.base import BaseSchema, PatchSchema
@@ -13,13 +15,17 @@ class StatusChangedBy(BaseSchema):
 
 
 class AdminOrderStatusEventRead(OrderStatusEventRead):
-    id: int
     comment: str | None
     changed_by: StatusChangedBy | None
+    changed_by_id: int | None = None
+
+
+class AdminOrderItemRead(OrderItemRead):
+    unit_cost: Decimal | None
 
 
 class AdminOrderRead(OrderRead):
-    user_id: int
+    items: list[AdminOrderItemRead]  # type: ignore[assignment]
     status_history: list[AdminOrderStatusEventRead]  # type: ignore[assignment]
 
     @computed_field  # type: ignore[prop-decorator]

@@ -98,13 +98,6 @@ def _warning(code: str, message: str, *parts: Part) -> CompatibilityIssue:
 # --- Правила ---------------------------------------------------------------
 
 
-def rule_single_instance(parts: PartsByCategory) -> Iterable[CompatibilityIssue]:
-    for category in SINGLE_INSTANCE_CATEGORIES:
-        items = parts.get(category, [])
-        if sum(p.quantity for p in items) > 1:
-            yield _error("too_many_parts", f"В сборке может быть только один компонент категории «{category}»", *items)
-
-
 def rule_cpu_socket(parts: PartsByCategory) -> Iterable[CompatibilityIssue]:
     cpu, board = _single(parts, CategorySlug.CPU), _single(parts, CategorySlug.MOTHERBOARD)
     if cpu and board and cpu.specs.get("socket") and board.specs.get("socket"):
@@ -134,13 +127,14 @@ def rule_memory_type(parts: PartsByCategory) -> Iterable[CompatibilityIssue]:
 def rule_memory_slots(parts: PartsByCategory) -> Iterable[CompatibilityIssue]:
     board = _single(parts, CategorySlug.MOTHERBOARD)
     rams = parts.get(CategorySlug.RAM, [])
-    if not board or not rams or not board.specs.get("memory_slots"):
+    slots = board.specs.get("memory_slots", board.specs.get("ram_slots")) if board else None
+    if not rams or not slots:
         return
     modules = sum(int(r.specs.get("modules", 1)) * r.quantity for r in rams)
-    if modules > int(board.specs["memory_slots"]):
+    if modules > int(slots):
         yield _error(
             "not_enough_memory_slots",
-            f"Планок памяти: {modules}, слотов на плате: {board.specs['memory_slots']}",
+            f"Планок памяти: {modules}, слотов на плате: {slots}",
             board,
             *rams,
         )
@@ -150,7 +144,8 @@ def rule_case_form_factor(parts: PartsByCategory) -> Iterable[CompatibilityIssue
     board, case = _single(parts, CategorySlug.MOTHERBOARD), _single(parts, CategorySlug.CASE)
     if not board or not case:
         return
-    supported, form_factor = case.specs.get("supported_form_factors"), board.specs.get("form_factor")
+    supported = case.specs.get("supported_form_factors", case.specs.get("form_factors"))
+    form_factor = board.specs.get("form_factor")
     if supported and form_factor and form_factor not in supported:
         yield _error("form_factor_mismatch", f"Корпус не поддерживает платы формата {form_factor}", board, case)
 
@@ -164,12 +159,17 @@ def rule_gpu_length(parts: PartsByCategory) -> Iterable[CompatibilityIssue]:
             yield _error("gpu_too_long", "Видеокарта не помещается в корпус", gpu, case)
 
 
+def power_draw(parts: Iterable[Part]) -> int:
+    consumers = (p for p in parts if p.category in (CategorySlug.CPU, CategorySlug.GPU))
+    return BASE_SYSTEM_POWER_W + sum(int(p.specs.get("tdp", 0)) * p.quantity for p in consumers)
+
+
 def rule_psu_power(parts: PartsByCategory) -> Iterable[CompatibilityIssue]:
     psu = _single(parts, CategorySlug.PSU)
     if not psu or not psu.specs.get("wattage"):
         return
     consumers = parts.get(CategorySlug.CPU, []) + parts.get(CategorySlug.GPU, [])
-    required = BASE_SYSTEM_POWER_W + sum(int(p.specs.get("tdp", 0)) * p.quantity for p in consumers)
+    required = power_draw(consumers)
     wattage = int(psu.specs["wattage"])
     if wattage < required:
         yield _error("psu_too_weak", f"Мощности БП ({wattage} Вт) не хватает: нужно минимум {required} Вт", psu)
@@ -185,12 +185,12 @@ def rule_cooler(parts: PartsByCategory) -> Iterable[CompatibilityIssue]:
     sockets, socket = cooler.specs.get("sockets"), cpu.specs.get("socket")
     if sockets and socket and socket not in sockets:
         yield _error("cooler_socket_mismatch", f"Кулер не поддерживает сокет {socket}", cpu, cooler)
-    if cooler.specs.get("max_tdp") and cpu.specs.get("tdp") and int(cpu.specs["tdp"]) > int(cooler.specs["max_tdp"]):
+    capacity = cooler.specs.get("max_tdp", cooler.specs.get("tdp"))
+    if capacity and cpu.specs.get("tdp") and int(cpu.specs["tdp"]) > int(capacity):
         yield _warning("cooler_too_weak", "Кулер может не справиться с тепловыделением процессора", cpu, cooler)
 
 
 DEFAULT_RULES: tuple[Rule, ...] = (
-    rule_single_instance,
     rule_cpu_socket,
     rule_memory_type,
     rule_memory_slots,
@@ -205,11 +205,20 @@ class CompatibilityChecker:
     def __init__(self, rules: Sequence[Rule] = DEFAULT_RULES) -> None:
         self._rules = rules
 
-    def check(self, parts: Iterable[Part]) -> CompatibilityReport:
+    def check(
+        self, parts: Iterable[Part], *, required: frozenset[str] = REQUIRED_CATEGORIES,
+        limits: dict[str, int] | None = None,
+    ) -> CompatibilityReport:
         by_category: PartsByCategory = defaultdict(list)
         for part in parts:
             by_category[part.category].append(part)
 
         issues = [issue for rule in self._rules for issue in rule(by_category)]
-        missing = sorted(REQUIRED_CATEGORIES - by_category.keys())
+        if limits is None:
+            limits = dict.fromkeys(SINGLE_INSTANCE_CATEGORIES, 1)
+        for slug, items in by_category.items():
+            limit = limits.get(slug)
+            if limit is not None and sum(item.quantity for item in items) > limit:
+                issues.append(_error("too_many_parts", f"Максимум для категории «{slug}»: {limit}", *items))
+        missing = sorted(required - by_category.keys())
         return CompatibilityReport(issues=issues, missing_categories=missing)

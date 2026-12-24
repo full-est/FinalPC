@@ -74,12 +74,16 @@ class OrderItem(IntIdMixin, Base):
     поэтому дальнейшие изменения каталога не меняют уже оформленные заказы."""
 
     __tablename__ = "order_items"
-    __table_args__ = (CheckConstraint("quantity > 0", name="quantity_positive"),)
+    __table_args__ = (
+        CheckConstraint("quantity > 0", name="quantity_positive"),
+        CheckConstraint("unit_cost >= 0", name="unit_cost_non_negative"),
+    )
 
     order_id: Mapped[int] = mapped_column(ForeignKey("orders.id", ondelete="CASCADE"), index=True)
     component_id: Mapped[int | None] = mapped_column(ForeignKey("components.id", ondelete="SET NULL"))
     build_id: Mapped[int | None] = mapped_column(ForeignKey("builds.id", ondelete="SET NULL"))
     title: Mapped[str] = mapped_column(String(255))
+    unit_cost: Mapped[Decimal | None]
     unit_price: Mapped[Decimal]
     quantity: Mapped[int]
     # Для сборок: [{"component_id", "name", "unit_price", "quantity"}, ...]

@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 
-from sqlalchemy import func, select
+from sqlalchemy import String, cast, func, or_, select
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.interfaces import LoaderOption
 
@@ -68,6 +68,13 @@ class OrderRepository(SQLAlchemyRepository[Order], AbstractOrderRepository):
 
     async def search(self, filters: OrderFilters) -> tuple[list[Order], int]:
         stmt = select(Order)
+        if filters.search:
+            q = filters.search.strip()
+            stmt = stmt.where(or_(
+                cast(Order.id, String).contains(q, autoescape=True),
+                Order.contact_name.icontains(q, autoescape=True),
+                Order.contact_phone.contains(q, autoescape=True),
+            ))
         if filters.status is not None:
             stmt = stmt.where(Order.status == filters.status)
         if filters.user_id is not None:

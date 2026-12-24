@@ -1,4 +1,3 @@
-from decimal import Decimal
 from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -34,9 +33,6 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 30
-
-    # Бизнес-параметры
-    BUILD_ASSEMBLY_FEE: Decimal = Decimal("2000.00")
 
     def _database_url(self, driver: str) -> str:
         return URL.create(

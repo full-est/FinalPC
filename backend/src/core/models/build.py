@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from sqlalchemy import CheckConstraint, ForeignKey, String, Text, false, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -19,6 +21,10 @@ class Build(IntIdMixin, TimestampMixin, Base):
     slug: Mapped[str | None] = mapped_column(String(255), unique=True)
     description: Mapped[str | None] = mapped_column(Text)
     image_url: Mapped[str | None] = mapped_column(String(512))
+    __table_args__ = (
+        CheckConstraint("sale_price IS NULL OR (is_preset AND sale_price >= 0)", name="preset_price"),
+    )
+    sale_price: Mapped[Decimal | None]
     is_preset: Mapped[bool] = mapped_column(default=False, server_default=false(), index=True)
     is_published: Mapped[bool] = mapped_column(default=False, server_default=false())
     owner_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)

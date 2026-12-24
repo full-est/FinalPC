@@ -2,7 +2,6 @@ from typing import Annotated
 
 from fastapi import Depends
 
-from src.api.builds.dependencies import AssemblyFeeDep
 from src.api.cart.dependencies import CartRepositoryDep
 from src.api.catalog.dependencies import StockRepositoryDep
 from src.api.orders.inventory import Inventory
@@ -31,9 +30,8 @@ def get_order_service(
     carts: CartRepositoryDep,
     inventory: InventoryDep,
     uow: UnitOfWorkDep,
-    assembly_fee: AssemblyFeeDep,
 ) -> OrderService:
-    return OrderService(orders, carts, inventory, uow, assembly_fee)
+    return OrderService(orders, carts, inventory, uow)
 
 
 OrderServiceDep = Annotated[OrderService, Depends(get_order_service)]

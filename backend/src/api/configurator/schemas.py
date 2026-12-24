@@ -1,8 +1,9 @@
+from decimal import Decimal
 from typing import Annotated
 
 from pydantic import AfterValidator, Field
 
-from src.api.builds.schemas import BuildComponentRead, BuildPriceRead
+from src.api.builds.schemas import BuildComponentRead
 from src.api.configurator.compatibility import IssueSeverity
 from src.schemas.base import BaseSchema
 from src.schemas.fields import NameStr
@@ -48,6 +49,8 @@ class ConfigurationCheckResult(BaseSchema):
     items: list[BuildComponentRead]
     issues: list[CompatibilityIssueRead]
     missing_categories: list[str]
-    is_compatible: bool
-    is_complete: bool
-    price: BuildPriceRead
+    is_compatible: bool = Field(serialization_alias="compatible")
+    is_complete: bool = Field(serialization_alias="complete")
+    components_price: Decimal
+    total_price: Decimal
+    power_draw: int

@@ -1,6 +1,4 @@
-from decimal import Decimal
-
-from src.api.builds.mappers import to_build_short
+from src.api.builds.mappers import to_build_read
 from src.api.builds.pricing import ZERO
 from src.api.builds.repository import AbstractBuildRepository
 from src.api.cart.exceptions import CartItemNotFoundError, CartQuantityLimitError, ProductUnavailableError
@@ -20,13 +18,11 @@ class CartService:
         components: AbstractComponentRepository,
         builds: AbstractBuildRepository,
         uow: AbstractUnitOfWork,
-        assembly_fee: Decimal,
     ) -> None:
         self._carts = carts
         self._components = components
         self._builds = builds
         self._uow = uow
-        self._assembly_fee = assembly_fee
 
     async def get_cart(self, user_id: int) -> CartRead:
         cart = await self._carts.get_by_user(user_id)
@@ -110,12 +106,12 @@ class CartService:
 
         items: list[CartItemRead] = []
         for item in cart.items:
-            line = describe_cart_item(item, self._assembly_fee)
+            line = describe_cart_item(item)
             items.append(
                 CartItemRead(
                     id=item.id,
                     component=ComponentShort.model_validate(item.component) if item.component else None,
-                    build=to_build_short(item.build, self._assembly_fee) if item.build else None,
+                    build=to_build_read(item.build) if item.build else None,
                     quantity=item.quantity,
                     unit_price=line.unit_price,
                     line_total=line.line_total,

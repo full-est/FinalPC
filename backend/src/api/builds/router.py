@@ -3,17 +3,17 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 
 from src.api.builds.dependencies import BuildServiceDep
-from src.api.builds.schemas import BuildRead, BuildShort
-from src.schemas.base import Page, PaginationParams
+from src.api.builds.schemas import BuildFilters, BuildRead
+from src.schemas.base import Page
 
 router = APIRouter(prefix="/builds", tags=["Builds"])
 
 
-@router.get("", response_model=Page[BuildShort])
+@router.get("", response_model=Page[BuildRead])
 async def list_builds(
-    pagination: Annotated[PaginationParams, Query()],
+    pagination: Annotated[BuildFilters, Query()],
     service: BuildServiceDep,
-) -> Page[BuildShort]:
+) -> Page[BuildRead]:
     return await service.list_presets(pagination)
 
 

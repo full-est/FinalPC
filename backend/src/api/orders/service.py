@@ -1,5 +1,3 @@
-from decimal import Decimal
-
 from src.api.builds.pricing import ZERO
 from src.api.cart.lines import describe_cart_item
 from src.api.cart.repository import AbstractCartRepository
@@ -27,13 +25,11 @@ class OrderService:
         carts: AbstractCartRepository,
         inventory: Inventory,
         uow: AbstractUnitOfWork,
-        assembly_fee: Decimal,
     ) -> None:
         self._orders = orders
         self._carts = carts
         self._inventory = inventory
         self._uow = uow
-        self._assembly_fee = assembly_fee
 
     async def checkout(self, user_id: int, data: OrderCreate) -> OrderRead:
         """Оформить заказ из корзины. Всё в одной транзакции: проверка и списание
@@ -42,7 +38,7 @@ class OrderService:
         if cart is None or not cart.items:
             raise EmptyCartError
 
-        lines = [describe_cart_item(item, self._assembly_fee) for item in cart.items]
+        lines = [describe_cart_item(item) for item in cart.items]
         if inactive := [line.title for line in lines if not line.is_active]:
             raise UnavailableItemsError(details={"items": inactive})
 
@@ -63,6 +59,7 @@ class OrderService:
                     build_id=item.build_id,
                     title=line.title,
                     unit_price=line.unit_price,
+                    unit_cost=line.unit_cost,
                     quantity=line.quantity,
                     composition=line.composition,
                 )

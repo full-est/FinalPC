@@ -1,13 +1,11 @@
-from decimal import Decimal
-
-from src.api.builds.mappers import to_build_read, to_build_short
+from src.api.builds.mappers import to_build_read
 from src.api.builds.pricing import calculate_build_price
 from src.api.builds.repository import AbstractBuildRepository
-from src.api.builds.schemas import BuildComponentRead, BuildPriceRead, BuildRead, BuildShort
+from src.api.builds.schemas import BuildComponentRead, BuildRead
 from src.api.catalog.exceptions import ComponentNotFoundError
-from src.api.catalog.repository import AbstractComponentRepository
+from src.api.catalog.repository import AbstractCategoryRepository, AbstractComponentRepository
 from src.api.catalog.schemas import ComponentShort
-from src.api.configurator.compatibility import CompatibilityChecker, Part
+from src.api.configurator.compatibility import CompatibilityChecker, Part, power_draw
 from src.api.configurator.exceptions import ConfigurationNotFoundError, InvalidConfigurationError
 from src.api.configurator.schemas import (
     CompatibilityIssueRead,
@@ -33,13 +31,13 @@ class ConfiguratorService:
         builds: AbstractBuildRepository,
         uow: AbstractUnitOfWork,
         checker: CompatibilityChecker,
-        assembly_fee: Decimal,
+        categories: AbstractCategoryRepository,
     ) -> None:
         self._components = components
         self._builds = builds
         self._uow = uow
         self._checker = checker
-        self._assembly_fee = assembly_fee
+        self._categories = categories
 
     async def check(self, data: ConfigurationCheckRequest) -> ConfigurationCheckResult:
         quantities = {item.component_id: item.quantity for item in data.items}
@@ -48,10 +46,14 @@ class ConfiguratorService:
         if missing := sorted(quantities.keys() - found.keys()):
             raise ComponentNotFoundError(details={"component_ids": missing})
 
+        categories = await self._categories.list_all()
+        parts = [Part(c.id, c.name, c.category.slug, c.specs, quantities[c.id]) for c in found.values()]
         report = self._checker.check(
-            Part(c.id, c.name, c.category.slug, c.specs, quantities[c.id]) for c in found.values()
+            parts,
+            required=frozenset(c.slug for c in categories if c.is_required),
+            limits={c.slug: c.max_quantity for c in categories},
         )
-        price = calculate_build_price(((c.price, quantities[c.id]) for c in found.values()), self._assembly_fee)
+        price = calculate_build_price((c.price, quantities[c.id]) for c in found.values())
         return ConfigurationCheckResult(
             items=[
                 BuildComponentRead(component=ComponentShort.model_validate(found[cid]), quantity=qty)
@@ -61,14 +63,16 @@ class ConfiguratorService:
             missing_categories=report.missing_categories,
             is_compatible=report.is_compatible,
             is_complete=report.is_complete,
-            price=BuildPriceRead.model_validate(price),
+            components_price=price.components_price,
+            total_price=price.total_price,
+            power_draw=power_draw(parts),
         )
 
-    async def list_configurations(self, user_id: int) -> list[BuildShort]:
-        return [to_build_short(b, self._assembly_fee) for b in await self._builds.list_by_owner(user_id)]
+    async def list_configurations(self, user_id: int) -> list[BuildRead]:
+        return [to_build_read(b) for b in await self._builds.list_by_owner(user_id)]
 
     async def get_configuration(self, user_id: int, build_id: int) -> BuildRead:
-        return to_build_read(await self._get_owned(user_id, build_id), self._assembly_fee)
+        return to_build_read(await self._get_owned(user_id, build_id))
 
     async def create_configuration(self, user_id: int, data: ConfigurationSave) -> BuildRead:
         await self.ensure_valid(data)

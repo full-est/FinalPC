@@ -21,6 +21,7 @@ from src.api.catalog.repository import (
     AbstractStockRepository,
 )
 from src.api.catalog.schemas import CategoryRead, ComponentAdminFilters
+from src.api.configurator.compatibility import CategorySlug, REQUIRED_CATEGORIES, SINGLE_INSTANCE_CATEGORIES
 from src.core.database.unit_of_work import AbstractUnitOfWork
 from src.core.models import Category, Component, Stock
 from src.schemas.base import Page
@@ -50,7 +51,13 @@ class AdminCatalogService:
 
     async def create_category(self, data: CategoryCreate) -> CategoryRead:
         await self._ensure_category_slug_free(data.slug)
-        category = Category(slug=data.slug, name=data.name)
+        values = data.model_dump(exclude_none=True)
+        values.setdefault("is_required", data.slug in REQUIRED_CATEGORIES)
+        if data.slug in SINGLE_INSTANCE_CATEGORIES:
+            values.setdefault("max_quantity", 1)
+        if data.slug in list(CategorySlug):
+            values.setdefault("sort_order", list(CategorySlug).index(data.slug) + 1)
+        category = Category(**values)
         await self._categories.add(category)
         await self._uow.commit()
         return CategoryRead.model_validate(category)
@@ -90,8 +97,8 @@ class AdminCatalogService:
         await self._get_category(data.category_id)
         await self._ensure_sku_free(data.sku)
 
-        component = Component(**data.model_dump(exclude={"stock_quantity"}))
-        component.stock = Stock(quantity=data.stock_quantity)
+        component = Component(**data.model_dump(exclude={"stock_quantity", "low_stock_threshold"}))
+        component.stock = Stock(quantity=data.stock_quantity, low_stock_threshold=data.low_stock_threshold)
         await self._components.add(component)
         await self._uow.commit()
         return await self.get_component(component.id)
@@ -104,6 +111,9 @@ class AdminCatalogService:
         if "sku" in changes and changes["sku"] != component.sku:
             await self._ensure_sku_free(changes["sku"])
 
+        if "low_stock_threshold" in changes:
+            stock = await self._lock_stock(component_id)
+            stock.low_stock_threshold = changes.pop("low_stock_threshold")
         for field, value in changes.items():
             setattr(component, field, value)
         await self._uow.commit()

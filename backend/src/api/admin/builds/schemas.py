@@ -2,6 +2,7 @@ from datetime import datetime
 
 from pydantic import Field
 
+from src.api.admin.catalog.schemas import Price
 from src.api.builds.schemas import BuildRead
 from src.api.configurator.schemas import ConfigurationItems, ConfigurationSave
 from src.schemas.base import PaginationParams, PatchSchema
@@ -13,6 +14,7 @@ class PresetBuildFilters(PaginationParams):
 
 
 class PresetBuildCreate(ConfigurationSave):
+    sale_price: Price | None = None
     slug: SlugStr | None = None
     image_url: UrlStr | None = None
     is_published: bool = False
@@ -22,6 +24,7 @@ class PresetBuildUpdate(PatchSchema):
     NON_NULLABLE = frozenset({"name", "is_published", "items"})
 
     name: NameStr | None = None
+    sale_price: Price | None = None
     slug: SlugStr | None = None
     description: str | None = Field(None, max_length=2000)
     image_url: UrlStr | None = None
@@ -30,6 +33,5 @@ class PresetBuildUpdate(PatchSchema):
 
 
 class AdminBuildRead(BuildRead):
-    is_published: bool
-    created_at: datetime
+    sale_price: Price | None
     updated_at: datetime

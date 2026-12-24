@@ -1,13 +1,13 @@
+from datetime import datetime
 from decimal import Decimal
+from typing import Literal
 
 from src.api.catalog.schemas import ComponentShort
-from src.schemas.base import BaseSchema
+from src.schemas.base import BaseSchema, PaginationParams
 
 
-class BuildPriceRead(BaseSchema):
-    components_price: Decimal
-    assembly_fee: Decimal
-    total_price: Decimal
+class BuildFilters(PaginationParams):
+    sort: Literal["price_asc", "price_desc"] | None = None
 
 
 class BuildComponentRead(BaseSchema):
@@ -15,15 +15,15 @@ class BuildComponentRead(BaseSchema):
     quantity: int
 
 
-class BuildShort(BaseSchema):
+class BuildRead(BaseSchema):
     id: int
     name: str
     slug: str | None
     image_url: str | None
-    price: BuildPriceRead
-    is_available: bool
-
-
-class BuildRead(BuildShort):
+    price: Decimal
+    is_preset: bool
+    is_published: bool
+    created_at: datetime
     description: str | None
-    components: list[BuildComponentRead]
+    items: list[BuildComponentRead]
+    is_available: bool

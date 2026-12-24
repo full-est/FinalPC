@@ -1,6 +1,6 @@
 from typing import Any, ClassVar, Generic, Self, TypeVar
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
 
 ItemT = TypeVar("ItemT")
 
@@ -30,6 +30,16 @@ class PatchSchema(BaseSchema):
 class PaginationParams(BaseSchema):
     limit: int = Field(20, ge=1, le=100)
     offset: int = Field(0, ge=0)
+    page: int | None = Field(None, ge=1)
+    size: int | None = Field(None, ge=1, le=100)
+
+    @model_validator(mode="after")
+    def resolve_page(self) -> Self:
+        # При указании страницы используем нумерацию с единицы.
+        if self.page is not None or self.size is not None:
+            self.limit = self.size or self.limit
+            self.offset = ((self.page or 1) - 1) * self.limit
+        return self
 
 
 class Page(BaseSchema, Generic[ItemT]):
@@ -37,6 +47,21 @@ class Page(BaseSchema, Generic[ItemT]):
     total: int
     limit: int
     offset: int
+
+    @computed_field
+    @property
+    def page(self) -> int:
+        return self.offset // self.limit + 1
+
+    @computed_field
+    @property
+    def size(self) -> int:
+        return self.limit
+
+    @computed_field
+    @property
+    def pages(self) -> int:
+        return (self.total + self.limit - 1) // self.limit
 
 
 class MessageResponse(BaseSchema):
