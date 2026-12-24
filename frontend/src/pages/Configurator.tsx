@@ -82,7 +82,7 @@ export default function Configurator() {
   const addToCart = async () => {
     setAdding(true)
     try {
-      // конфигурация сохраняется как сборка — так цена (с учётом сборки) и состав фиксируются на сервере
+      // конфигурация сохраняется как сборка — цена пересчитывается на сервере
       const build = await api.saveConfiguration(`Своя сборка от ${new Date().toLocaleDateString('ru-RU')}`, cfg.items)
       if (await cart.add({ type: 'build', item: build })) { cfg.reset(); navigate('/cart') }
     } catch (e) {
@@ -165,7 +165,7 @@ export default function Configurator() {
                           <div className="option-name">{c.name}</div>
                           <div className="option-specs">{highlights(c).join(' · ')}</div>
                         </div>
-                        <StockBadge qty={c.stock_quantity} />
+                        <StockBadge qty={c.stock_quantity} low={c.is_low_stock} />
                         <strong className="mono option-price">{formatPrice(c.price)}</strong>
                         {selected
                           ? <button className="btn btn-sm" onClick={() => cfg.remove(active)}><Icon name="check" size={15} /> Выбрано</button>
@@ -219,7 +219,6 @@ export default function Configurator() {
           {cfg.check && (
             <dl className="price-lines">
               <div><dt>Комплектующие</dt><dd className="mono">{formatPrice(cfg.check.components_price)}</dd></div>
-              <div><dt>Сборка и тестирование</dt><dd className="mono">{formatPrice(cfg.check.assembly_fee)}</dd></div>
               <div><dt>Потребление</dt><dd className="mono">~{cfg.check.power_draw} Вт</dd></div>
             </dl>
           )}

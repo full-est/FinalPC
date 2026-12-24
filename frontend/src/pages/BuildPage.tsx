@@ -19,7 +19,6 @@ export default function BuildPage() {
   if (error || !build) return <div className="container page"><ErrorState message={error ?? 'Сборка не найдена'} onRetry={reload} /></div>
 
   const partsTotal = build.items.reduce((s, i) => s + Number(i.component.price) * i.quantity, 0)
-  const fee = Number(build.price) - partsTotal
   const available = inStock(build)
 
   return (
@@ -41,7 +40,7 @@ export default function BuildPage() {
                   <div className="part-cat">{c.category?.name}</div>
                   <Link to={`/catalog/${c.id}`} className="part-name">{c.name}</Link>
                 </div>
-                <StockBadge qty={c.stock_quantity} />
+                <StockBadge qty={c.stock_quantity} low={c.is_low_stock} />
                 <span className="mono part-price">{formatPrice(Number(c.price) * quantity)}</span>
               </li>
             ))}
@@ -51,8 +50,7 @@ export default function BuildPage() {
         <aside className="card summary">
           <ProductImage src={build.image_url} category="build" label={build.name} />
           <dl className="price-lines">
-            <div><dt>Комплектующие</dt><dd className="mono">{formatPrice(partsTotal)}</dd></div>
-            <div><dt>Сборка и тестирование</dt><dd className="mono">{formatPrice(fee)}</dd></div>
+            <div><dt>Комплектующие по отдельности</dt><dd className="mono">{formatPrice(partsTotal)}</dd></div>
           </dl>
           <div className="row-between total-line">
             <span>Итого</span>

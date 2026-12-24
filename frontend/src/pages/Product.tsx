@@ -35,7 +35,7 @@ export default function Product() {
         <div className="stack product-info">
           <div className="row" style={{ flexWrap: 'wrap' }}>
             <span className="badge badge-accent">{item.brand}</span>
-            <StockBadge qty={item.stock_quantity} />
+            <StockBadge qty={item.stock_quantity} low={item.is_low_stock} />
             <span className="muted">Артикул: {item.sku}</span>
           </div>
           {item.description && <p className="muted product-desc">{item.description}</p>}

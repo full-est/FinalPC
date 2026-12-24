@@ -5,9 +5,9 @@ import { highlights } from '../lib/specs'
 import { AddToCartButton } from './AddToCartButton'
 import { ProductImage } from './ProductImage'
 
-export function StockBadge({ qty }: { qty: number }) {
+export function StockBadge({ qty, low }: { qty: number; low?: boolean }) {
   if (qty <= 0) return <span className="badge badge-danger">Нет в наличии</span>
-  if (qty <= 5) return <span className="badge badge-warning">Осталось {qty} шт.</span>
+  if (low ?? (qty <= 5)) return <span className="badge badge-warning">Осталось {qty} шт.</span>
   return <span className="badge badge-success">В наличии</span>
 }
 
@@ -20,7 +20,7 @@ export function ProductCard({ item }: { item: Component }) {
       <div className="pcard-body">
         <div className="row-between">
           <span className="pcard-brand">{item.brand}</span>
-          <StockBadge qty={item.stock_quantity} />
+          <StockBadge qty={item.stock_quantity} low={item.is_low_stock} />
         </div>
         <Link to={`/catalog/${item.id}`} className="pcard-title">{item.name}</Link>
         <ul className="pcard-specs">

@@ -1,6 +1,5 @@
 import type { Build, Category, Component, Order, OrderStatus, User } from '../api/types'
 import { BUILDS, CATEGORIES, COMPONENTS } from './seed'
-import { ASSEMBLY_FEE } from './compatibility'
 
 /** «База данных» мок-API: хранится в localStorage, чтобы заказы, корзина и правки админки переживали перезагрузку. */
 
@@ -47,7 +46,7 @@ function seedOrders(builds: BuildRecord[], components: Component[]): Order[] {
   const mk = (id: number, userId: number, buildId: number, steps: OrderStatus[], daysAgo: number): Order => {
     const rec = builds.find(b => b.id === buildId)!
     const parts = rec.items.map(i => ({ c: components.find(c => c.id === i.component_id)!, q: i.quantity }))
-    const unit = parts.reduce((s, p) => s + Number(p.c.price) * p.q, 0) + ASSEMBLY_FEE
+    const unit = parts.reduce((s, p) => s + Number(p.c.price) * p.q, 0)
     const start = Date.now() - daysAgo * day
     const chain: OrderStatus[] = ['new', ...steps]
     const status = chain[chain.length - 1]
@@ -154,6 +153,6 @@ export function serializeBuild(rec: BuildRecord): Build {
   return {
     id: rec.id, name: rec.name, slug: rec.slug, description: rec.description, image_url: rec.image_url,
     is_preset: rec.is_preset, is_published: rec.is_published, owner_id: rec.owner_id,
-    items, price: (sum + ASSEMBLY_FEE).toFixed(2),
+    items, price: sum.toFixed(2),
   }
 }

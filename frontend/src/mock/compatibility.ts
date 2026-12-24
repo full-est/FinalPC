@@ -12,8 +12,6 @@ const LABEL: Record<string, string> = {
   storage: 'накопитель', psu: 'блок питания', case: 'корпус', cooler: 'охлаждение',
 }
 
-export const ASSEMBLY_FEE = 2000
-
 /** Запас по мощности: (CPU + GPU + 100 Вт на остальное) × 1.2 */
 export function requiredWattage(cpuTdp: number, gpuTdp: number) {
   return Math.ceil(((cpuTdp + gpuTdp + 100) * 1.2) / 10) * 10
@@ -70,14 +68,12 @@ export function checkConfiguration(items: { component: Component; quantity: numb
 
   const missing = REQUIRED_CATEGORIES.filter(k => !by[k])
   const componentsPrice = items.reduce((sum, i) => sum + Number(i.component.price) * i.quantity, 0)
-  const fee = items.length ? ASSEMBLY_FEE : 0
 
   return {
     compatible: !issues.some(i => i.severity === 'error'),
     complete: missing.length === 0,
     components_price: componentsPrice.toFixed(2),
-    assembly_fee: fee.toFixed(2),
-    total_price: (componentsPrice + fee).toFixed(2),
+    total_price: componentsPrice.toFixed(2),
     power_draw: powerDraw,
     issues,
   }

@@ -67,9 +67,8 @@ export default function Cart() {
                     <summary>Состав сборки</summary>
                     <ul>
                       {sortedItems(r.build!).map(i => (
-                        <li key={i.component.id}><span>{i.component.name}</span><span className="mono muted">{formatPrice(i.component.price)}</span></li>
+                        <li key={i.component.id}><span>{i.component.name}</span><span className="mono muted">{formatPrice(Number(i.component.price) * i.quantity)}</span></li>
                       ))}
-                      <li><span>Сборка и тестирование</span><span className="mono muted">{formatPrice(r.unitPrice - r.build!.items.reduce((s, i) => s + Number(i.component.price) * i.quantity, 0))}</span></li>
                     </ul>
                   </details>
                 )}

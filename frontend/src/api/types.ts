@@ -18,6 +18,9 @@ export interface Page<T> {
 export interface Category {
   id: number
   slug: string
+  is_required?: boolean
+  max_quantity?: number
+  sort_order?: number
   name: string
 }
 
@@ -35,6 +38,7 @@ export interface Component {
   image_url: string | null
   specs: Specs
   is_active: boolean
+  is_low_stock?: boolean
   stock_quantity: number
 }
 
@@ -51,9 +55,9 @@ export interface Build {
   image_url: string | null
   is_preset: boolean
   is_published: boolean
-  owner_id: number | null
+  owner_id?: number | null
   items: BuildItem[]
-  /** Сумма комплектующих + сбор (BUILD_ASSEMBLY_FEE). Считается бэкендом. */
+  /** Итоговая цена ПК с учётом индивидуальной цены готовой сборки. */
   price: Money
 }
 
@@ -88,7 +92,6 @@ export interface ConfigCheck {
   /** Выбраны все обязательные категории. */
   complete: boolean
   components_price: Money
-  assembly_fee: Money
   total_price: Money
   /** Потребляемая мощность комплектующих, Вт. */
   power_draw: number
@@ -138,7 +141,7 @@ export interface OrderStatusEntry {
   id: number
   from_status: OrderStatus | null
   to_status: OrderStatus
-  comment: string | null
+  comment?: string | null
   created_at: string
   changed_by_id?: number | null
 }
@@ -209,10 +212,13 @@ export interface ComponentInput {
   specs: Specs
   is_active: boolean
   /** Начальный остаток — только при создании. */
+  cost_price?: Money | null
+  low_stock_threshold?: number
   stock_quantity?: number
 }
 
 export interface BuildInput {
+  sale_price?: Money | null
   name: string
   slug?: string | null
   description: string | null

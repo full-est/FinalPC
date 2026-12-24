@@ -39,7 +39,7 @@ export const api = {
   addCartItem: (item: { component_id?: number; build_id?: number; quantity: number }) => http.post<Cart>('/cart/items', item),
   setCartItem: (id: number, quantity: number) => http.patch<Cart>(`/cart/items/${id}`, { quantity }),
   removeCartItem: (id: number) => http.delete<Cart>(`/cart/items/${id}`),
-  clearCart: () => http.delete<Cart>('/cart'),
+  clearCart: () => http.delete<Cart | void>('/cart').then(cart => cart ?? { items: [], total_price: '0.00', total_quantity: 0 }),
 
   orders: (query: { page?: number; size?: number } = {}) => http.get<Page<Order>>('/orders', { ...query }),
   cancelOrder: (id: number) => http.post<Order>(`/orders/${id}/cancel`),
@@ -57,8 +57,8 @@ export const api = {
     createComponent: (data: ComponentInput) => http.post<Component>('/admin/components', data),
     updateComponent: (id: number, data: Partial<ComponentInput>) => http.patch<Component>(`/admin/components/${id}`, data),
     deleteComponent: (id: number) => http.delete<void>(`/admin/components/${id}`),
-    setStock: (id: number, quantity: number) => http.put<Component>(`/admin/components/${id}/stock`, { quantity }),
-    adjustStock: (id: number, delta: number) => http.post<Component>(`/admin/components/${id}/stock/adjust`, { delta }),
+    setStock: (id: number, quantity: number) => http.put<{ component_id: number; quantity: number }>(`/admin/components/${id}/stock`, { quantity }),
+    adjustStock: (id: number, delta: number) => http.post<{ component_id: number; quantity: number }>(`/admin/components/${id}/stock/adjust`, { delta }),
 
     builds: (query: { page?: number; size?: number } = {}) => http.get<Page<Build>>('/admin/builds', { ...query }),
     build: (id: number) => http.get<Build>(`/admin/builds/${id}`),

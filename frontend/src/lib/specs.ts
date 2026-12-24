@@ -48,8 +48,11 @@ export function highlights(c: Component): string[] {
     case 'gpu': return [`${s.vram_gb} ГБ VRAM`, `${s.tdp} Вт`, `${s.length_mm} мм`]
     case 'storage': return [`${s.type}`, gb(s.capacity_gb), `${s.interface}`]
     case 'psu': return [`${s.wattage} Вт`, `${s.certification}`]
-    case 'case': return [(s.form_factors as string[]).join(' / '), `GPU до ${s.max_gpu_length_mm} мм`]
-    case 'cooler': return [`${s.type}`, `до ${s.tdp} Вт`]
+    case 'case': {
+      const factors = s.form_factors ?? s.supported_form_factors
+      return [Array.isArray(factors) ? factors.join(' / ') : String(factors ?? '—'), `GPU до ${s.max_gpu_length_mm} мм`]
+    }
+    case 'cooler': return [`${s.type}`, `до ${s.max_tdp ?? s.tdp} Вт`]
     default: return []
   }
 }
