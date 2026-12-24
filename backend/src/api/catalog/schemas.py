@@ -45,15 +45,15 @@ class ComponentSort(StrEnum):
 class ComponentFilters(PaginationParams):
     """Query-параметры каталога: GET /components?category=cpu&min_price=10000&sort=price_asc"""
 
-    category: str | None = Field(None, description="slug категории")
+    category: str | None = Field(default=None, description="slug категории")
     brand: str | None = None
-    min_price: Decimal | None = Field(None, ge=0)
-    max_price: Decimal | None = Field(None, ge=0)
-    search: str | None = Field(None, min_length=1, max_length=100)
+    min_price: Decimal | None = Field(default=None, ge=0)
+    max_price: Decimal | None = Field(default=None, ge=0)
+    search: str | None = Field(default=None, min_length=1, max_length=100)
     in_stock: bool = False
     sort: ComponentSort = ComponentSort.NEWEST
 
 
 class ComponentAdminFilters(ComponentFilters):
     low_stock: bool = False
-    is_active: bool | None = Field(None, description="None — показывать и активные, и скрытые")
+    is_active: bool | None = Field(default=None, description="None — показывать и активные, и скрытые")

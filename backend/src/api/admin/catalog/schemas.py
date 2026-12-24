@@ -18,7 +18,7 @@ SkuStr = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, m
 
 class CategoryCreate(BaseSchema):
     is_required: bool | None = None
-    max_quantity: int | None = Field(None, ge=1, le=240)
+    max_quantity: int | None = Field(default=None, ge=1, le=240)
     sort_order: int | None = None
     slug: SlugStr
     name: NameStr
@@ -28,7 +28,7 @@ class CategoryUpdate(PatchSchema):
     NON_NULLABLE = frozenset({"slug", "name", "is_required", "max_quantity", "sort_order"})
 
     is_required: bool | None = None
-    max_quantity: int | None = Field(None, ge=1, le=240)
+    max_quantity: int | None = Field(default=None, ge=1, le=240)
     sort_order: int | None = None
 
     slug: SlugStr | None = None
@@ -71,14 +71,14 @@ class ComponentCreate(BaseSchema):
     image_url: UrlStr | None = None
     specs: Specs = Field(default_factory=dict)
     is_active: bool = True
-    low_stock_threshold: int = Field(5, ge=0)
-    stock_quantity: int = Field(0, ge=0, description="Начальный остаток на складе")
+    low_stock_threshold: int = Field(default=5, ge=0)
+    stock_quantity: int = Field(default=0, ge=0, description="Начальный остаток на складе")
 
 
 class ComponentUpdate(PatchSchema):
     """Остаток здесь не меняется — для склада отдельные эндпоинты."""
 
-    low_stock_threshold: int | None = Field(None, ge=0)
+    low_stock_threshold: int | None = Field(default=None, ge=0)
     NON_NULLABLE = frozenset({"low_stock_threshold", "category_id", "name", "brand", "sku", "price", "specs", "is_active"})
 
     category_id: int | None = None

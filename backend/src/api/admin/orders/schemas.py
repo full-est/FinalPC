@@ -43,8 +43,8 @@ class AdminOrderRead(OrderRead):
 
 class OrderStatusUpdate(BaseSchema):
     status: OrderStatus
-    comment: str | None = Field(None, max_length=2000, description="Попадёт в историю, например причина отмены")
+    comment: str | None = Field(default=None, max_length=2000, description="Попадёт в историю, например причина отмены")
 
 
 class AdminOrderUpdate(PatchSchema):
-    admin_comment: str | None = Field(None, max_length=2000, description="Виден покупателю; null — очистить")
+    admin_comment: str | None = Field(default=None, max_length=2000, description="Виден покупателю; null — очистить")

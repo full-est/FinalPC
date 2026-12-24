@@ -104,7 +104,7 @@ class ComponentRepository(SQLAlchemyRepository[Component], AbstractComponentRepo
         return await self._session.scalar(select(Component).where(Component.sku == sku))
 
     @staticmethod
-    def _apply_filters(stmt: Select[tuple[Component]], filters: ComponentFilters) -> Select[tuple[Component]]:
+    def _apply_filters(stmt: Select[Component], filters: ComponentFilters) -> Select[Component]:
         if filters.category:
             stmt = stmt.join(Component.category).where(Category.slug == filters.category)
         if filters.brand:

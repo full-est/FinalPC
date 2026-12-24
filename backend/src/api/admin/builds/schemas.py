@@ -10,7 +10,7 @@ from src.schemas.fields import NameStr, SlugStr, UrlStr
 
 
 class PresetBuildFilters(PaginationParams):
-    is_published: bool | None = Field(None, description="None — и опубликованные, и черновики")
+    is_published: bool | None = Field(default=None, description="None — и опубликованные, и черновики")
 
 
 class PresetBuildCreate(ConfigurationSave):
@@ -26,7 +26,7 @@ class PresetBuildUpdate(PatchSchema):
     name: NameStr | None = None
     sale_price: Price | None = None
     slug: SlugStr | None = None
-    description: str | None = Field(None, max_length=2000)
+    description: str | None = Field(default=None, max_length=2000)
     image_url: UrlStr | None = None
     is_published: bool | None = None
     items: ConfigurationItems | None = None

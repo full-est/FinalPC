@@ -28,10 +28,10 @@ class PatchSchema(BaseSchema):
 
 
 class PaginationParams(BaseSchema):
-    limit: int = Field(20, ge=1, le=100)
-    offset: int = Field(0, ge=0)
-    page: int | None = Field(None, ge=1)
-    size: int | None = Field(None, ge=1, le=100)
+    limit: int = Field(default=20, ge=1, le=100)
+    offset: int = Field(default=0, ge=0)
+    page: int | None = Field(default=None, ge=1)
+    size: int | None = Field(default=None, ge=1, le=100)
 
     @model_validator(mode="after")
     def resolve_page(self) -> Self:
