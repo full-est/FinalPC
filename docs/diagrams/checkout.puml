@@ -1,0 +1,23 @@
+@startuml
+!pragma layout smetana
+skinparam dpi 145
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #255576
+skinparam defaultFontColor #123554
+title Резервирование и запись
+actor Покупатель as P
+participant FastAPI as API
+participant OrderService as S
+database PostgreSQL as DB
+P -> API : POST /orders + Bearer
+API -> S : контакты и user_id
+S -> DB : загрузить корзину
+S -> S : рассчитать строки
+S -> DB : заблокировать остатки и зарезервировать
+S -> DB : добавить заказ, позиции и историю
+S -> DB : очистить корзину
+S -> DB : commit
+S --> API : заказ
+API --> P : 201, статус new
+@enduml
