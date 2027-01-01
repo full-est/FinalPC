@@ -1,0 +1,33 @@
+@startuml
+!pragma layout smetana
+skinparam dpi 145
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #255576
+skinparam defaultFontColor #123554
+title Хранение заказа
+class User {
+ id : int
+ email : str
+}
+class Order {
+ id : int
+ user_id : int
+ status : OrderStatus
+ total_price : Decimal
+}
+class OrderItem {
+ order_id : int
+ title : str
+ unit_price : Decimal
+ quantity : int
+}
+class OrderStatusHistory {
+ order_id : int
+ from_status : OrderStatus
+ to_status : OrderStatus
+}
+User "1" -- "0..*" Order
+Order "1" *-- "1..*" OrderItem
+Order "1" *-- "1..*" OrderStatusHistory
+@enduml

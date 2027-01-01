@@ -1,0 +1,19 @@
+@startuml
+!pragma layout smetana
+skinparam dpi 145
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #255576
+skinparam defaultFontColor #123554
+title Переходы заказа
+[*] --> new
+new --> confirmed
+confirmed --> assembling
+assembling --> shipped
+shipped --> completed
+new --> cancelled : владелец или администратор
+confirmed --> cancelled : владелец или администратор
+assembling --> cancelled : администратор
+completed --> [*]
+cancelled --> [*]
+@enduml
