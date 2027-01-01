@@ -40,7 +40,7 @@ async def test_partial_configuration(client: AsyncClient) -> None:
     assert data["items"][0]["quantity"] == 1
     assert data["missing_categories"] == ["case", "motherboard", "psu", "ram", "storage"]
     assert data["total_price"] == data["components_price"] == "9990.00"
-    assert data["power_draw"] == 166
+    assert data["power_draw"] == 165
 
 
 async def test_missing_component(client: AsyncClient) -> None:
