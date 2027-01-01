@@ -1,0 +1,23 @@
+@startuml
+!pragma layout smetana
+skinparam dpi 145
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #255576
+skinparam defaultFontColor #123554
+title Оформление заказа
+start
+:Войти и положить ПК в корзину;
+:Отправить контакты и адрес;
+:Прочитать корзину и пересчитать цены;
+if (Можно зарезервировать все позиции?) then (да)
+:Зарезервировать детали;
+:Записать заказ и начальный статус;
+:Очистить корзину и подтвердить транзакцию;
+:Вернуть номер заказа;
+else (нет)
+:Откатить транзакцию;
+:Сообщить об ошибке;
+endif
+stop
+@enduml

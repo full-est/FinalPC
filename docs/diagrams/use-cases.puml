@@ -1,0 +1,25 @@
+@startuml
+!pragma layout smetana
+skinparam dpi 145
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #255576
+skinparam defaultFontColor #123554
+title Доступ по ролям
+left to right direction
+actor Гость as G
+actor Покупатель as P
+actor Администратор as A
+G <|-- P
+P <|-- A
+rectangle "FinalPC" {
+G --> (FR-1 Выбрать детали)
+G --> (FR-2 Открыть карточку ПК)
+G --> (FR-3 Проверить сборку)
+G --> (FR-4 Войти)
+P --> (FR-5 Изменить корзину)
+P --> (FR-6 Оформить заказ)
+P --> (FR-7 Отменить заказ)
+A --> (FR-8 Сменить статус)
+}
+@enduml

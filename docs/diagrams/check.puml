@@ -1,0 +1,26 @@
+@startuml
+!pragma layout smetana
+skinparam dpi 145
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #255576
+skinparam defaultFontColor #123554
+title Расчёт и неизвестная деталь
+actor Клиент as C
+participant FastAPI as API
+participant ConfiguratorService as S
+database PostgreSQL as DB
+C -> API : POST /configurator/check
+API -> S : check(data)
+S -> DB : get_many_detailed(ids)
+DB --> S : детали
+alt все найдены и активны
+S -> DB : категории и лимиты
+S -> S : проверить состав и сложить цены
+S --> API : ConfigurationCheckResult
+API --> C : 200, цена и признаки
+else отсутствует активная деталь
+S --> API : ComponentNotFoundError
+API --> C : 404, component_ids
+end
+@enduml
