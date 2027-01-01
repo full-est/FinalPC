@@ -7,11 +7,15 @@
 | `backend/` | FastAPI, SQLAlchemy 2 (async), PostgreSQL, Alembic | [backend/README.md](backend/README.md) |
 | `frontend/` | React, TypeScript, Vite | [frontend/README.md](frontend/README.md) |
 
-## Быстрый старт
+[Паспорт проекта и карта функций](docs/00-project.md) · [История изменений](CHANGELOG.md)
 
-Из корня проекта с запущенным Docker и Compose 2.24 или новее выполните
+## Запуск
+
+Нужны Git, Docker с Linux-контейнерами, Compose 2.24 или новее и доступ к реестрам образов и пакетов. Python 3.12 и Node.js 22 устанавливаются в контейнерах. Сборка использует pip с точными версиями прямых зависимостей в `backend/requirements.txt` и `npm ci` с `frontend/package-lock.json` для TypeScript и Vite.
 
 ```bash
+git clone https://github.com/full-est/FinalPC.git
+cd FinalPC
 docker compose up -d --build --wait
 ```
 
@@ -31,7 +35,18 @@ docker compose exec backend python -m src.cli create-admin --email YOUR_EMAIL --
 
 Для локальной разработки .env необязателен. Перед публикацией задайте уникальные POSTGRES_PASSWORD в корневом .env и JWT_SECRET_KEY в backend/.env. Подключение к БД внутри Compose настраивается корневым .env. Сервисы привязаны к 127.0.0.1.
 
-[Исходный аудит API](docs/integration-audit.md) описывает состояние до подключения фронтенда.
+### Проверка запуска
+
+1. Откройте [проверку API](http://127.0.0.1:5173/api/v1/health). Ожидается `status: ok`.
+2. Откройте [готовые ПК](http://127.0.0.1:5173/builds) и выберите сборку. В карточке должны отображаться комплектующие и цена.
+
+В PowerShell на демобазе выполните `./scripts/check-store.ps1`. Скрипт проверяет API, берёт первую сборку и отправляет её состав в конфигуратор. При успехе выводится `OK`. Для другого порта передайте `-BaseUrl http://127.0.0.1:8080`.
+
+### Протокол запуска
+
+27.12.2026 · рабочая станция Чернова, Windows, Linux-контейнеры · автоматическая проверка из чистого клона в отдельном проекте Compose с новой БД.
+
+Docker Engine 29.7.2, Compose 5.5.1, Python 3.12.16, Nginx 1.31.11. Все три сервиса перешли в состояние healthy. Страница `/builds` вернула HTTP 200. Скрипт из ЛР1 получил через Nginx сборку № 1 и подтвердил, что конфигуратор считает её полной и совместимой.
 
 ## CI/CD
 
