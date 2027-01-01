@@ -70,3 +70,14 @@ GitHub Actions проверяет pull request и main. После pytest workfl
 | FR-6 | Оформление | Обязательно | Есть |
 | FR-7 | Отмена | Обязательно | Есть |
 | FR-8 | Подтверждение | Обязательно | Есть |
+
+## Серверные проверки
+
+Из каталога backend в окружении Python 3.12 выполните
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+[Контракт FR-3](docs/interface-contract.md) проверяют T-1–3. Для отдельного запуска используйте `python -m pytest -q tests/src/api/configurator/test_contract.py`. Тесты обращаются к приложению через ASGI с подменой репозиториев и не требуют запущенной базы.
