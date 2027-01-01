@@ -13,14 +13,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Install dependencies
-        run: python -m pip install -r backend/requirements-dev.txt
-      - name: Check application startup and OpenAPI
-        working-directory: backend
-        run: python -c "from src.main import create_app; assert '/api/v1/configurator/check' in create_app().openapi()['paths']"
+      - name: Validate Compose
+        run: docker compose config --quiet
       - name: Run server tests
-        working-directory: backend
-        run: python -m pytest -q
+        run: docker compose run --build --rm -T tests
+      - name: Check application startup and OpenAPI
+        run: docker compose run --rm -T tests python -c "from src.main import create_app; assert '/api/v1/configurator/check' in create_app().openapi()['paths']"

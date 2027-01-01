@@ -14,10 +14,15 @@
 Нужны Git, Docker с Linux-контейнерами, Compose 2.24 или новее и доступ к реестрам образов и пакетов. Python 3.12 и Node.js 22 устанавливаются в контейнерах. Сборка использует pip с точными версиями прямых зависимостей в `backend/requirements.txt` и `npm ci` с `frontend/package-lock.json` для TypeScript и Vite.
 
 ```bash
-git clone https://github.com/full-est/FinalPC.git
-cd FinalPC
-docker compose up -d --build --wait
+docker compose run --build --rm -T tests
+docker compose up --build app
 ```
+
+Запускайте команды по очереди из корня чистой копии выбранной версии. Первая команда печатает итог pytest и завершается с кодом 0 при успехе. Вторая оставляет API в терминале. Проверьте [health](http://127.0.0.1:8000/api/v1/health) и откройте [Swagger UI](http://127.0.0.1:8000/docs). Для остановки нажмите Ctrl+C и выполните `docker compose down`.
+
+### Весь магазин
+
+Для запуска вместе с веб-клиентом выполните `docker compose up -d --build --wait`. [Подготовка демоданных](docs/05-deployment.md) · [Проверки по требованиям](docs/04-testing.md).
 
 - [Магазин](http://localhost:5173) использует реальный API через Nginx.
 - [Swagger](http://localhost:8000/docs) и [проверка API через фронтенд](http://localhost:5173/api/v1/health).
@@ -28,10 +33,10 @@ docker compose up -d --build --wait
 Для входа в админку создайте администратора через CLI. Укажите свой email и пароль. Если аккаунт уже зарегистрирован, он получит роль администратора и сохранит свой прежний пароль.
 
 ```bash
-docker compose exec backend python -m src.cli create-admin --email YOUR_EMAIL --password YOUR_PASSWORD
+docker compose exec app python -m src.cli create-admin --email YOUR_EMAIL --password YOUR_PASSWORD
 ```
 
-Команда `docker compose down` остановит сервисы и сохранит данные. Для запуска Vite отдельно поднимите только API и БД через `docker compose up -d --build --wait backend`, затем запустите `npm ci` и `npm run dev` в frontend.
+Команда `docker compose down` остановит сервисы и сохранит данные. Для запуска Vite отдельно поднимите только API и БД через `docker compose up -d --build --wait app`, затем запустите `npm ci` и `npm run dev` в frontend.
 
 Для локальной разработки .env необязателен. Перед публикацией задайте уникальные POSTGRES_PASSWORD в корневом .env и JWT_SECRET_KEY в backend/.env. Подключение к БД внутри Compose настраивается корневым .env. Сервисы привязаны к 127.0.0.1.
 
