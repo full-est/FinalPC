@@ -7,13 +7,22 @@
 | `backend/` | FastAPI, SQLAlchemy 2 (async), PostgreSQL, Alembic | [backend/README.md](backend/README.md) |
 | `frontend/` | React, TypeScript, Vite | [frontend/README.md](frontend/README.md) |
 
-## Быстрый старт
+[Паспорт проекта и карта функций](docs/00-project.md) · [История изменений](CHANGELOG.md)
 
-Из корня проекта с запущенным Docker и Compose 2.24 или новее выполните
+## Запуск
+
+Нужны Git, Docker с Linux-контейнерами, Compose 2.24 или новее и доступ к реестрам образов и пакетов. Python 3.12 и Node.js 22 устанавливаются в контейнерах. Сборка использует pip с точными версиями прямых зависимостей в `backend/requirements.txt` и `npm ci` с `frontend/package-lock.json` для TypeScript и Vite.
 
 ```bash
-docker compose up -d --build --wait
+docker compose run --build --rm -T tests
+docker compose up --build app
 ```
+
+Запускайте команды по очереди из корня чистой копии выбранной версии. Первая команда печатает итог pytest и завершается с кодом 0 при успехе. Вторая оставляет API в терминале. Проверьте [health](http://127.0.0.1:8000/api/v1/health) и откройте [Swagger UI](http://127.0.0.1:8000/docs). Для остановки нажмите Ctrl+C и выполните `docker compose down`.
+
+### Весь магазин
+
+Для запуска вместе с веб-клиентом выполните `docker compose up -d --build --wait`. [Подготовка демоданных](docs/05-deployment.md) · [Проверки по требованиям](docs/04-testing.md).
 
 - [Магазин](http://localhost:5173) использует реальный API через Nginx.
 - [Swagger](http://localhost:8000/docs) и [проверка API через фронтенд](http://localhost:5173/api/v1/health).
@@ -24,14 +33,25 @@ docker compose up -d --build --wait
 Для входа в админку создайте администратора через CLI. Укажите свой email и пароль. Если аккаунт уже зарегистрирован, он получит роль администратора и сохранит свой прежний пароль.
 
 ```bash
-docker compose exec backend python -m src.cli create-admin --email YOUR_EMAIL --password YOUR_PASSWORD
+docker compose exec app python -m src.cli create-admin --email YOUR_EMAIL --password YOUR_PASSWORD
 ```
 
-Команда `docker compose down` остановит сервисы и сохранит данные. Для запуска Vite отдельно поднимите только API и БД через `docker compose up -d --build --wait backend`, затем запустите `npm ci` и `npm run dev` в frontend.
+Команда `docker compose down` остановит сервисы и сохранит данные. Для запуска Vite отдельно поднимите только API и БД через `docker compose up -d --build --wait app`, затем запустите `npm ci` и `npm run dev` в frontend.
 
 Для локальной разработки .env необязателен. Перед публикацией задайте уникальные POSTGRES_PASSWORD в корневом .env и JWT_SECRET_KEY в backend/.env. Подключение к БД внутри Compose настраивается корневым .env. Сервисы привязаны к 127.0.0.1.
 
-[Исходный аудит API](docs/integration-audit.md) описывает состояние до подключения фронтенда.
+### Проверка запуска
+
+1. Откройте [проверку API](http://127.0.0.1:5173/api/v1/health). Ожидается `status: ok`.
+2. Откройте [готовые ПК](http://127.0.0.1:5173/builds) и выберите сборку. В карточке должны отображаться комплектующие и цена.
+
+В PowerShell на демобазе выполните `./scripts/check-store.ps1`. Скрипт проверяет API, берёт первую сборку и отправляет её состав в конфигуратор. При успехе выводится `OK`. Для другого порта передайте `-BaseUrl http://127.0.0.1:8080`.
+
+### Протокол запуска
+
+27.12.2026 · рабочая станция Чернова, Windows, Linux-контейнеры · автоматическая проверка из чистого клона в отдельном проекте Compose с новой БД.
+
+Docker Engine 29.7.2, Compose 5.5.1, Python 3.12.16, Nginx 1.31.11. Все три сервиса перешли в состояние healthy. Страница `/builds` вернула HTTP 200. Скрипт из ЛР1 получил через Nginx сборку № 1 и подтвердил, что конфигуратор считает её полной и совместимой.
 
 ## CI/CD
 
@@ -40,3 +60,29 @@ GitHub Actions проверяет pull request и main. После pytest workfl
 Для main архив finalpc.tar.gz в Actions содержит проверенные образы Linux amd64, Compose и каталог. Для ручной установки распакуйте архив в отдельный каталог, выполните `docker load -i images.tar` и `docker compose -p finalpc up -d --no-build --pull never --wait`.
 
 Автовыкладка отключена по умолчанию. Для её включения на Linux-сервере с Docker Compose подготовьте ~/finalpc/.env с POSTGRES_PASSWORD и ~/finalpc/backend/.env с JWT_SECRET_KEY длиной от 32 символов. Настройте внешний HTTPS-прокси на 127.0.0.1:5173. В GitHub Environment production добавьте секреты DEPLOY_TARGET (user@host), DEPLOY_SSH_KEY (закрытый ключ) и DEPLOY_KNOWN_HOSTS (проверенная запись сервера). Затем задайте переменную репозитория DEPLOY_ENABLED=true. Деплой использует проект finalpc и отключает демо-данные. Миграции выполняются автоматически, перед обновлением сохраняйте резервную копию БД.
+
+## Статус требований
+
+[Сценарии, критерии и диаграммы](docs/01-requirements.md)
+
+| Код | Функция | Приоритет | Состояние |
+|---|---|---|---|
+| FR-1 | Отбор деталей | Обязательно | Есть |
+| FR-2 | Карточка ПК | Обязательно | Есть |
+| FR-3 | Проверка состава | Обязательно | Есть |
+| FR-4 | Вход | Обязательно | Есть |
+| FR-5 | Корзина | Обязательно | Есть |
+| FR-6 | Оформление | Обязательно | Есть |
+| FR-7 | Отмена | Обязательно | Есть |
+| FR-8 | Подтверждение | Обязательно | Есть |
+
+## Серверные проверки
+
+Из каталога backend в окружении Python 3.12 выполните
+
+```bash
+python -m pip install -r requirements-dev.txt
+python -m pytest -q
+```
+
+[Контракт FR-3](docs/interface-contract.md) проверяют T-1–3. Для отдельного запуска используйте `python -m pytest -q tests/src/api/configurator/test_contract.py`. Тесты обращаются к приложению через ASGI с подменой репозиториев и не требуют запущенной базы.

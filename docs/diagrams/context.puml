@@ -1,0 +1,20 @@
+@startuml
+!pragma layout smetana
+skinparam dpi 145
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam ArrowColor #255576
+skinparam defaultFontColor #123554
+title Граница API
+actor Покупатель as User
+actor Администратор as Admin
+rectangle "Клиент магазина" as Client
+rectangle "FinalPC API" {
+ component FastAPI as API
+ database PostgreSQL as DB
+}
+User --> Client
+Admin --> Client
+Client --> API : JSON / HTTPS
+API --> DB : SQL
+@enduml

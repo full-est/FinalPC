@@ -1,0 +1,21 @@
+name: Backend contract
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Compose
+        run: docker compose config --quiet
+      - name: Run server tests
+        run: docker compose run --build --rm -T tests
+      - name: Check application startup and OpenAPI
+        run: docker compose run --rm -T tests python -c "from src.main import create_app; assert '/api/v1/configurator/check' in create_app().openapi()['paths']"
